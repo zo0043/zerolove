@@ -1,0 +1,10 @@
+.env
+.env.local
+.env.*.local
+*backup*.json
+project_cupid_*backup*.json
+love_chronicle_*.html
+.DS_Store
+Thumbs.db
+node_modules/
+dist/

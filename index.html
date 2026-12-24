@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Cupid v4.0 — 真实关系推进助手与恋爱编年史</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F4EFEA;
+      --border-soft: #ECE7E1;
+      --text-primary: #262220;
+      --text-secondary: #6E6560;
+      --accent-coral: #E86A7A;
+      --accent-coral-soft: #FDF0F2;
+      --accent-comfort: #4A9E7D;
+      --accent-attraction: #E59A3E;
+      --accent-investment: #5B8DEF;
+      --accent-danger: #D9534F;
+    }
+    body.dark-mode {
+      --bg-main: #141316;
+      --bg-card: #1D1B20;
+      --bg-subtle: #26232A;
+      --border-soft: #312D37;
+      --text-primary: #F3EFEA;
+      --text-secondary: #A9A09A;
+      --accent-coral-soft: #352026;
+    }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-serif-editorial { font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif; }
+    .card-surface { background-color: var(--bg-card); border: 1px solid var(--border-soft); box-shadow: 0 2px 12px rgba(38, 34, 32, 0.03); }
+    .subtle-surface { background-color: var(--bg-subtle); border: 1px solid var(--border-soft); }
+    .text-muted { color: var(--text-secondary); }
+    .coral-bg { background-color: var(--accent-coral); }
+    .coral-soft-bg { background-color: var(--accent-coral-soft); }
+    .coral-text { color: var(--accent-coral); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeSlide 0.22s ease-out; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(150, 140, 134, 0.3); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[#E86A7A]/20">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Local Access Lock Overlay -->
+  <div id="app-lock-overlay" class="hidden fixed inset-0 z-[110] bg-[var(--bg-main)] flex items-center justify-center p-4">
+    <div class="card-surface rounded-3xl max-w-sm w-full p-7 text-center space-y-5 shadow-xl animate-in">
+      <div class="w-14 h-14 rounded-2xl coral-soft-bg coral-text mx-auto flex items-center justify-center">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold tracking-tight">Project Cupid 已锁定</h2>
+        <p class="text-xs text-muted mt-1">请输入你设置的本地访问口令 / PIN 码解锁</p>
+      </div>
+      <form id="app-lock-form" class="space-y-3">
+        <input id="app-lock-input" type="password" inputmode="text" autocomplete="off" placeholder="输入访问口令" class="w-full px-4 py-3 rounded-2xl subtle-surface text-center text-base tracking-[0.25em] font-semibold focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/40" />
+        <div id="app-lock-error" class="hidden text-xs text-[#D9534F] font-medium">口令不正确，请重试</div>
+        <button id="btn-unlock-app" type="submit" class="w-full py-3 rounded-2xl coral-bg text-white text-sm font-semibold hover:opacity-95 transition">解锁进入</button>
+      </form>
+      <p class="text-[11px] text-muted leading-relaxed">口令仅以 SHA-256 摘要保存在本机浏览器中，不会上传到任何服务器。</p>
+    </div>
+  </div>
+
+  <!-- Boss Key Privacy Mask -->
+  <div id="boss-mask" class="hidden fixed inset-0 z-[100] bg-white text-slate-800 overflow-y-auto p-6 md:p-12">
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+        <div>
+          <h1 class="text-xl font-semibold text-slate-900">季度研发周报与任务排期</h1>
+          <p class="text-xs text-slate-500 mt-1">本地草稿 · 自动保存</p>
+        </div>
+        <button id="btn-exit-boss" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">
+          返回原视图 (双击 Esc)
+        </button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div class="p-3 rounded-lg border border-slate-200 flex items-center gap-3">
+          <input type="checkbox" checked class="rounded" />
+          <span class="line-through text-slate-400">完成 IndexedDB 存储适配层与异常兜底自测</span>
+        </div>
+        <div class="p-3 rounded-lg border border-slate-200 flex items-center gap-3">
+          <input type="checkbox" class="rounded" />
+          <span>整理边缘函数代理路由配置，补充限流与环境变量校验</span>
+        </div>
+        <div class="p-3 rounded-lg border border-slate-200 flex items-center gap-3">
+          <input type="checkbox" class="rounded" />
+          <span>准备周五下午 3 点架构同步会议材料与性能指标复盘</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pure Memorial Mode Overlay -->
+  <div id="pure-memorial-overlay" class="hidden fixed inset-0 z-[80] bg-[#FAF7F2] text-[#2B2523] overflow-y-auto">
+    <div class="max-w-3xl mx-auto px-5 py-8 md:py-12">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-8 pb-4 border-b border-[#E8DFD5]">
+        <div class="flex items-center gap-2 text-xs text-[#8C7B72]">
+          <span class="px-2.5 py-1 rounded-full bg-[#FDF0F2] text-[#E86A7A] font-medium">纯净纪念模式</span>
+          <span>已硬隔离所有策略、数值、红绿旗与接口配置</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-export-memorial-html" class="px-3.5 py-2 rounded-xl bg-[#E86A7A] text-white text-xs font-medium hover:opacity-90 flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> 导出独立 HTML 纪念册
+          </button>
+          <button id="btn-close-pure-mode" class="px-3.5 py-2 rounded-xl border border-[#DFD5CA] text-xs font-medium hover:bg-[#F2ECE4]">
+            退出纯净模式
+          </button>
+        </div>
+      </div>
+      <div id="pure-memorial-content"></div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 card-surface border-r border-y-0 border-l-0 p-4 sticky top-0 h-screen justify-between">
+      <div class="space-y-4 overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl coral-bg text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-sm tracking-tight leading-none">Project Cupid</div>
+              <div class="text-[11px] text-muted mt-1">v4.0 真实关系推进</div>
+            </div>
+          </div>
+          <button id="btn-toggle-dark" title="深浅色切换" class="p-2 rounded-xl hover:bg-black/5 text-muted">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Active Person Switcher -->
+        <div class="subtle-surface rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-medium text-muted">当前关注对象</span>
+            <button id="btn-open-new-person" class="text-[11px] coral-text hover:underline font-medium">+ 新建</button>
+          </div>
+          <select id="person-selector" class="w-full text-sm font-semibold bg-transparent focus:outline-none cursor-pointer mb-2"></select>
+          <div id="sidebar-person-meta" class="flex items-center justify-between text-[11px] text-muted pt-2 border-t border-[var(--border-soft)]"></div>
+        </div>
+
+        <!-- 6 Focused Modules -->
+        <nav class="space-y-1">
+          <button data-tab="wingman" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="message-circle-heart" class="w-4 h-4"></i> 实战聊天主战场
+          </button>
+          <button data-tab="topics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="radar" class="w-4 h-4"></i> 三源话题雷达
+          </button>
+          <button data-tab="date" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="map-pin" class="w-4 h-4"></i> 约会与推进任务
+          </button>
+          <button data-tab="chronicle" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="book-heart" class="w-4 h-4"></i> 恋爱编年史
+          </button>
+          <button data-tab="memory" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="brain" class="w-4 h-4"></i> 记忆档案与伏笔
+          </button>
+          <button data-tab="occasions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="gift" class="w-4 h-4"></i> 节日与记忆送礼
+          </button>
+          <button data-tab="compass" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="compass" class="w-4 h-4"></i> 能量与边界罗盘
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Quick Actions -->
+      <div class="space-y-2 pt-3 border-t border-[var(--border-soft)]">
+        <button id="btn-open-archivist" class="w-full py-2.5 px-3.5 rounded-xl coral-bg text-white text-sm font-medium shadow-sm hover:opacity-95 transition flex items-center justify-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> 30秒记一次见面
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-boss-key" class="py-2 px-2 rounded-xl subtle-surface text-xs font-medium hover:opacity-85 flex items-center justify-center gap-1.5" title="快捷键：双击 Esc">
+            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> 老板键
+          </button>
+          <button id="btn-open-settings" class="py-2 px-2 rounded-xl subtle-surface text-xs font-medium hover:opacity-85 flex items-center justify-center gap-1.5">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i> 工坊与存储
+          </button>
+        </div>
+        <button id="btn-lock-now" class="hidden w-full py-1.5 px-2.5 rounded-xl border border-[var(--border-soft)] text-[11px] font-medium text-muted hover:text-[#E86A7A] hover:border-[#E86A7A]/40 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="lock" class="w-3 h-3"></i> 立即锁定页面
+        </button>
+        <div id="engine-status-pill" class="text-[11px] text-center text-muted pt-0.5"></div>
+      </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden sticky top-0 z-30 card-surface border-x-0 border-t-0 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl coral-bg text-white flex items-center justify-center">
+          <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <select id="mobile-person-selector" class="text-sm font-bold bg-transparent focus:outline-none"></select>
+          <div id="mobile-header-sub" class="text-[11px] text-muted"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-mobile-hud" class="px-2.5 py-1.5 rounded-lg subtle-surface text-xs font-medium">HUD</button>
+        <button id="btn-mobile-boss" class="p-2 rounded-lg subtle-surface text-muted"><i data-lucide="eye-off" class="w-4 h-4"></i></button>
+        <button id="btn-mobile-settings" class="p-2 rounded-lg subtle-surface text-muted"><i data-lucide="sliders" class="w-4 h-4"></i></button>
+      </div>
+    </header>
+
+    <div id="mobile-hud-drawer" class="hidden lg:hidden px-4 py-3 subtle-surface border-b border-[var(--border-soft)]">
+      <div id="mobile-hud-body" class="space-y-3"></div>
+    </div>
+
+    <!-- Center Workspace -->
+    <main class="flex-1 min-w-0 p-4 md:p-6 pb-24 lg:pb-8 max-w-4xl mx-auto w-full">
+      <div id="main-view" class="animate-in"></div>
+    </main>
+
+    <!-- Desktop Right Context HUD -->
+    <aside class="hidden xl:flex xl:flex-col xl:w-80 xl:shrink-0 card-surface border-l border-y-0 border-r-0 p-4 sticky top-0 h-screen overflow-y-auto space-y-4">
+      <div id="right-hud-content" class="space-y-4"></div>
+    </aside>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 card-surface border-x-0 border-b-0 px-1 py-2 flex items-center justify-around">
+      <button data-tab="wingman" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[11px] px-2 py-1"><i data-lucide="message-circle-heart" class="w-5 h-5"></i><span>聊天</span></button>
+      <button data-tab="topics" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[11px] px-2 py-1"><i data-lucide="radar" class="w-5 h-5"></i><span>话题</span></button>
+      <button id="btn-mobile-archivist" class="-mt-5 w-12 h-12 rounded-full coral-bg text-white shadow-lg flex items-center justify-center"><i data-lucide="plus" class="w-6 h-6"></i></button>
+      <button data-tab="date" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[11px] px-2 py-1"><i data-lucide="map-pin" class="w-5 h-5"></i><span>约会</span></button>
+      <button data-tab="chronicle" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[11px] px-2 py-1"><i data-lucide="book-heart" class="w-5 h-5"></i><span>编年史</span></button>
+    </nav>
+  </div>
+
+  <!-- Modal: 30s Offline Archivist -->
+  <div id="modal-archivist" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 animate-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5 coral-text"></i> 30 秒线下记忆归档 Agent</h2>
+          <p class="text-xs text-muted mt-0.5">写几句流水账，自动拆解为编年史事件、喜好/雷区、邀约伏笔与你的个人感受</p>
+        </div>
+        <button data-close-modal="modal-archivist" class="p-2 rounded-xl hover:bg-black/5 text-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1">事件类型</label>
+          <select id="arch-type" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm focus:outline-none">
+            <option value="dining">一起吃饭</option>
+            <option value="date">线下约会/逛展</option>
+            <option value="call">语音/视频通话</option>
+            <option value="chat_milestone">深度聊天里程碑</option>
+            <option value="travel">短途出游</option>
+            <option value="gift">互赠礼物</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1">日期</label>
+          <input id="arch-date" type="date" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1">地点（可选）</label>
+          <input id="arch-location" type="text" placeholder="如：静安寺寿喜烧" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm focus:outline-none" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-muted mb-1.5">这次相处后，你自己的情绪能量变化</label>
+        <div id="arch-energy-picker" class="grid grid-cols-5 gap-2">
+          <button type="button" data-energy="-2" class="energy-opt py-2 px-1 rounded-xl subtle-surface text-xs text-center transition">😫 明显内耗</button>
+          <button type="button" data-energy="-1" class="energy-opt py-2 px-1 rounded-xl subtle-surface text-xs text-center transition">😕 略微紧绷</button>
+          <button type="button" data-energy="0" class="energy-opt py-2 px-1 rounded-xl subtle-surface text-xs text-center transition">😌 平稳自然</button>
+          <button type="button" data-energy="1" class="energy-opt py-2 px-1 rounded-xl subtle-surface text-xs text-center transition">😊 开心充电</button>
+          <button type="button" data-energy="2" class="energy-opt py-2 px-1 rounded-xl subtle-surface text-xs text-center transition">✨ 满电心动</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-medium text-muted">发生了什么 & 你的真实感受</label>
+          <button id="btn-arch-demo-fill" type="button" class="text-[11px] coral-text hover:underline">填入示例复盘</button>
+        </div>
+        <textarea id="arch-raw-text" rows="4" placeholder="例如：今天第三次一起吃饭，她很喜欢吃炙烤三文鱼和抹茶冰淇淋，不太能吃辣；聊到下个月想去听爵士乐现场。我今天挺开心的，感觉两人越来越有默契了..." class="w-full px-3.5 py-2.5 rounded-2xl subtle-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/30"></textarea>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btn-run-archivist" type="button" class="px-4 py-2.5 rounded-xl coral-bg text-white text-sm font-medium hover:opacity-95 flex items-center gap-2">
+          <i data-lucide="wand-2" class="w-4 h-4"></i> 归档 Agent 智能拆解
+        </button>
+      </div>
+
+      <div id="arch-preview-box" class="hidden space-y-3 pt-4 border-t border-[var(--border-soft)] animate-in">
+        <div class="text-xs font-semibold coral-text uppercase tracking-wider">拆解预览（确认后写入三层记忆）</div>
+        <div id="arch-preview-content" class="space-y-3 text-sm"></div>
+        <div class="flex justify-end pt-2">
+          <button id="btn-confirm-archive" type="button" class="px-5 py-2.5 rounded-xl bg-[#4A9E7D] text-white text-sm font-medium hover:opacity-95 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> 确认入库并更新编年史
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Person -->
+  <div id="modal-new-person" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-3xl max-w-md w-full p-6 space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold">新建关注对象档案</h2>
+        <button data-close-modal="modal-new-person" class="p-2 rounded-xl hover:bg-black/5 text-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-muted mb-1">昵称 / 代号</label>
+          <input id="np-nickname" type="text" placeholder="如：苏晚 / 小晴" class="w-full px-3.5 py-2 rounded-xl subtle-surface text-sm focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-muted mb-1">认识日期</label>
+            <input id="np-metdate" type="date" class="w-full px-3.5 py-2 rounded-xl subtle-surface text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">当前关系阶段</label>
+            <select id="np-stage" class="w-full px-3.5 py-2 rounded-xl subtle-surface text-sm focus:outline-none">
+              <option value="1">Stage 1 · 初识破冰</option>
+              <option value="2">Stage 2 · 熟悉升温</option>
+              <option value="3">Stage 3 · 暧昧拉扯</option>
+              <option value="4">Stage 4 · 线下推进</option>
+              <option value="5">Stage 5 · 确立关系</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-muted mb-1">性格/兴趣关键词（逗号分隔）</label>
+          <input id="np-traits" type="text" placeholder="如：INFP, 慢热, 喜欢咖啡和摄影" class="w-full px-3.5 py-2 rounded-xl subtle-surface text-sm focus:outline-none" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button data-close-modal="modal-new-person" class="px-4 py-2 rounded-xl subtle-surface text-sm">取消</button>
+        <button id="btn-create-person" class="px-5 py-2 rounded-xl coral-bg text-white text-sm font-medium">创建档案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings + Agent Prompt Studio + IndexedDB/Supabase Storage -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 animate-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold">Agent 提示词工坊、模型与存储中心</h2>
+          <p class="text-xs text-muted mt-0.5">支持自定义 5 大 Agent 角色设定、多模态/OCR 降级与 IndexedDB/Supabase 存储</p>
+        </div>
+        <button data-close-modal="modal-settings" class="p-2 rounded-xl hover:bg-black/5 text-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Settings Sub-tabs -->
+      <div class="inline-flex p-1 rounded-2xl subtle-surface text-xs">
+        <button type="button" data-set-tab="model" class="set-tab-btn px-3.5 py-1.5 rounded-xl font-semibold">模型与语感</button>
+        <button type="button" data-set-tab="prompts" class="set-tab-btn px-3.5 py-1.5 rounded-xl font-semibold">Agent 角色工坊</button>
+        <button type="button" data-set-tab="storage" class="set-tab-btn px-3.5 py-1.5 rounded-xl font-semibold">存储与云同步</button>
+      </div>
+
+      <!-- Panel 1: Model & Voice -->
+      <div id="set-panel-model" class="space-y-4">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">大模型接口（支持多模态视觉看图）</h3>
+            <div class="flex gap-1.5">
+              <button type="button" data-preset="gemini" class="preset-api-btn text-[11px] px-2.5 py-1 rounded-lg subtle-surface hover:opacity-80">Gemini (支持看图)</button>
+              <button type="button" data-preset="openai" class="preset-api-btn text-[11px] px-2.5 py-1 rounded-lg subtle-surface hover:opacity-80">GPT-4o (支持看图)</button>
+              <button type="button" data-preset="deepseek" class="preset-api-btn text-[11px] px-2.5 py-1 rounded-lg subtle-surface hover:opacity-80">DeepSeek (纯文本+OCR)</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">API URL（或部署后的 /api/chat 代理地址）</label>
+            <input id="set-api-url" type="text" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs font-mono focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-muted mb-1">模型名称 (Model)</label>
+              <input id="set-api-model" type="text" placeholder="gemini-2.5-flash / deepseek-chat" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs font-mono focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">API Key（仅存本机，不进导出备份）</label>
+              <input id="set-api-key" type="password" placeholder="sk-... 或 AIza..." class="w-full px-3 py-2 rounded-xl subtle-surface text-xs font-mono focus:outline-none" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs pt-1 cursor-pointer">
+            <input id="set-api-vision" type="checkbox" class="rounded accent-[#E86A7A]" />
+            <span>当前模型支持多模态图片输入（取消勾选则上传截图时自动切换为浏览器本地 Tesseract.js OCR 兜底）</span>
+          </label>
+        </div>
+
+        <div class="space-y-2.5 pt-3 border-t border-[var(--border-soft)]">
+          <h3 class="text-sm font-semibold">我的说话风格（Voice Profile）</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs text-muted mb-1">整体语气</label>
+              <select id="set-voice-tone" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm">
+                <option value="warm">温和真诚</option>
+                <option value="humorous">轻松带点幽默</option>
+                <option value="calm">沉稳克制</option>
+                <option value="playful">轻快俏皮</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">字数长度</label>
+              <select id="set-voice-len" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm">
+                <option value="short">精简自然（1-2句）</option>
+                <option value="medium">适中展开（2-3句）</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">表情习惯</label>
+              <select id="set-voice-emoji" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm">
+                <option value="minimal">偶尔点缀</option>
+                <option value="none">基本不用</option>
+                <option value="moderate">自然使用</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Agent Prompt Studio -->
+      <div id="set-panel-prompts" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-xs text-muted">直接编辑 5 大实战 Agent 的 System Prompt，调教最顺手的军师口吻与心理学风格</p>
+          <button id="btn-reset-prompts" type="button" class="text-xs coral-text hover:underline">恢复默认设定</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">1. 实战聊天军师 Agent（引导式提问与推进）</label>
+            <textarea id="prompt-wingman" rows="3" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs leading-relaxed focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">2. 三源话题雷达 Agent（记忆 + 热点兴趣过滤）</label>
+            <textarea id="prompt-topics" rows="2" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs leading-relaxed focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">3. 线下记忆归档 Agent（流水账自动结构化）</label>
+            <textarea id="prompt-archivist" rows="2" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs leading-relaxed focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">4. 约会与送礼策划 Agent（Plan B + 阶段护栏）</label>
+            <textarea id="prompt-planner" rows="2" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs leading-relaxed focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">5. 关系复盘与能量体检 Agent（红绿旗与月报）</label>
+            <textarea id="prompt-compass" rows="2" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs leading-relaxed focus:outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 3: Storage Adapter (IndexedDB + Supabase) -->
+      <div id="set-panel-storage" class="hidden space-y-4">
+        <div class="subtle-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4 coral-text"></i> 本地访问锁（PIN / 口令保护）</div>
+            <span id="lock-status-badge" class="text-[11px] px-2 py-0.5 rounded-full card-surface text-muted">未启用</span>
+          </div>
+          <p class="text-[11px] text-muted leading-relaxed">启用后，每次打开或刷新页面（或点击「立即锁定」）都需要输入口令解锁，防止他人误看隐私内容。</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="set-lock-pin" type="password" autocomplete="new-password" placeholder="设置新口令（至少 4 位）" class="px-3 py-2 rounded-xl card-surface text-xs focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/30" />
+            <input id="set-lock-pin-confirm" type="password" autocomplete="new-password" placeholder="再次确认口令" class="px-3 py-2 rounded-xl card-surface text-xs focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/30" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-enable-lock" type="button" class="px-3.5 py-1.5 rounded-xl coral-bg text-white text-xs font-medium hover:opacity-95">启用 / 更新访问锁</button>
+            <button id="btn-test-lock-now" type="button" class="hidden px-3.5 py-1.5 rounded-xl card-surface text-xs font-medium hover:opacity-85">立即锁定测试</button>
+            <button id="btn-disable-lock" type="button" class="hidden px-3.5 py-1.5 rounded-xl border border-[#D9534F]/40 text-[#D9534F] text-xs font-medium hover:bg-[#D9534F]/10">关闭访问锁</button>
+          </div>
+        </div>
+        <div class="subtle-surface rounded-2xl p-4 space-y-1.5">
+          <div class="text-xs font-bold flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-[#4A9E7D]"></i> 当前本地存储引擎：<span id="storage-engine-label">IndexedDB</span></div>
+          <p class="text-xs text-muted">默认使用大容量 IndexedDB 本地存储（自动兼容降级），聊天截图识别后不囤原图，导出 JSON 备份时自动剔除 API Key。</p>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-[var(--border-soft)]">
+          <h3 class="text-sm font-semibold">可选：Supabase 云端多端同步适配器</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-muted mb-1">Supabase Project URL</label>
+              <input id="set-supa-url" type="text" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 rounded-xl subtle-surface text-xs font-mono focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">Supabase Anon Key</label>
+              <input id="set-supa-key" type="password" placeholder="eyJhbGci..." class="w-full px-3 py-2 rounded-xl subtle-surface text-xs font-mono focus:outline-none" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-supa-push" type="button" class="px-3.5 py-2 rounded-xl subtle-surface text-xs font-medium hover:opacity-85">推送本地数据到 Supabase</button>
+            <button id="btn-supa-pull" type="button" class="px-3.5 py-2 rounded-xl subtle-surface text-xs font-medium hover:opacity-85">从 Supabase 拉取恢复</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-3 border-t border-[var(--border-soft)]">
+          <h3 class="text-sm font-semibold">本地 JSON 备份与恢复（不含密钥）</h3>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="px-3.5 py-2 rounded-xl subtle-surface text-xs font-medium hover:opacity-85 flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> 导出安全备份 JSON
+            </button>
+            <label class="px-3.5 py-2 rounded-xl subtle-surface text-xs font-medium hover:opacity-85 flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> 导入 JSON 恢复
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="btn-reset-demo" type="button" class="px-3.5 py-2 rounded-xl border border-[#D9534F]/40 text-[#D9534F] text-xs font-medium hover:bg-[#D9534F]/10">
+              恢复默认演示数据
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-[var(--border-soft)]">
+        <button data-close-modal="modal-settings" class="px-4 py-2 rounded-xl subtle-surface text-sm">取消</button>
+        <button id="btn-save-settings" class="px-5 py-2 rounded-xl coral-bg text-white text-sm font-medium">保存全部配置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Project Cupid v4.0 — Real-Relationship Engine, Multimodal/OCR, Topic Radar,
+    // Guided Progression, 5 Editable Agents & IndexedDB/Supabase StorageAdapter
+    // =========================================================================
+
+    const STORAGE_KEY = 'project_cupid_v4_state';
+    const IDB_NAME = 'project_cupid_v4_db';
+    const IDB_STORE = 'app_state';
+
+    const DEFAULT_PROMPTS = {
+      wingman: '你是 Project Cupid 实战聊天军师。遵循戈特曼 Bids for Connection、依恋理论与社会渗透理论，严禁油腻土味情话与说教。每次输出必须包含「引导式提问钩子（二选一或轻开放问法）」与「她接话后的下一步推进路径」，贴合用户真实说话风格。',
+      topics: '你是三源话题雷达 Agent。将热点新闻、过往聊天记忆与对方的兴趣标签做相关性过滤，改写成自然、零突兀感的「随手分享给你看」开场白，并附带引导式轻提问。',
+      archivist: '你是线下记忆归档 Agent。把用户口语化的见面复盘精准拆解为：结构化事件卡片、新增/更新的喜好与雷区、可转化约会的伏笔（Memory Hooks），并独立保留用户的个人感受随笔。',
+      planner: '你是约会与送礼策划 Agent。严格遵守关系阶段护栏（初识阶段拒绝贵重或强表白意味礼物），约会动线必须规避对方忌口/雷区并标配雨天/排队 Plan B。',
+      compass: '你是关系复盘与能量体检官。客观评估双向投入度、用户的自我情绪能量账本（充电 vs 内耗），识别绿旗与红旗信号，写出真诚有温度且保护用户边界的月度复盘。'
+    };
+
+    const STAGE_META = {
+      1: { name: '初识破冰', short: 'Stage 1', guard: '低压力护栏开启：多用浅层轻松二选一，避免查户口与贵重礼物' },
+      2: { name: '熟悉升温', short: 'Stage 2', guard: '轻度升温护栏：适合生活分享、趣味小物与自然约饭' },
+      3: { name: '暧昧拉扯', short: 'Stage 3', guard: '张力期：善用记忆伏笔与专属梗，引导式推进线下见面' },
+      4: { name: '线下推进', short: 'Stage 4', guard: '深化期：注重约前 Plan B 掌控力与约后 24h 情感延续' },
+      5: { name: '确立关系', short: 'Stage 5', guard: '伴侣期：保持日常 Bids 转向回应与纪念日仪式感' }
+    };
+
+    const EVENT_TYPE_LABELS = {
+      dining: '一起吃饭', date: '线下约会', call: '语音/视频通话',
+      chat_milestone: '深度长谈', travel: '短途出游', gift: '互赠礼物', other: '日常瞬间'
+    };
+
+    const ENERGY_META = {
+      '-2': { label: '明显内耗', emoji: '😫', color: '#D9534F' },
+      '-1': { label: '略微紧绷', emoji: '😕', color: '#E59A3E' },
+      '0':  { label: '平稳自然', emoji: '😌', color: '#8C857E' },
+      '1':  { label: '开心充电', emoji: '😊', color: '#4A9E7D' },
+      '2':  { label: '满电心动', emoji: '✨', color: '#E86A7A' }
+    };
+
+    // Curated Structured Topic Library (inspired by jackships/conversation-topics)
+    const TOPIC_LIBRARY = [
+      { id: 't1', depth: 'light', tags: ['美食', '日常'], text: '“你平时压力大想奖励自己一顿的时候，第一反应会选热乎乎的锅物，还是精致的小甜品？”', followUp: '如果她选甜品/锅物，顺势聊彼此私藏的一家宝藏小店，埋下约饭种子。' },
+      { id: 't2', depth: 'light', tags: ['看展', '摄影', '艺术'], text: '“好奇问一下，你平时逛展是会认真看完每张讲解牌那派，还是纯靠直觉逛+随手抓拍那派？”', followUp: '顺着她的风格调侃自己，自然过渡到“下次刚好有个展很适合你这种逛法”。' },
+      { id: 't3', depth: 'light', tags: ['猫', '生活'], text: '“突然想到一个无聊但有趣的问题：如果下辈子必须变成一种动物，你会选躺平晒太阳的猫，还是到处溜达的狗？”', followUp: '借宠物性格引出她理想中的周末充电方式。' },
+      { id: 't4', depth: 'medium', tags: ['旅行', '审美'], text: '“如果要选一个让你瞬间觉得‘世界安静下来了’的地方，你会更偏爱傍晚的海边，还是下小雨的咖啡馆？”', followUp: '交换各自最治愈的画面，从表层事实进入中层情绪共鸣。' },
+      { id: 't5', depth: 'medium', tags: ['电影', '音乐', '生活'], text: '“有没有哪部电影或哪首歌，是你隔了很久再翻出来看，心情还是会一下子变好的？”', followUp: '记下她提到的作品放进记忆档案，之后可顺手分享同风格歌单。' },
+      { id: 't6', depth: 'deep', tags: ['价值观', '成长'], text: '“感觉你平时挺独立靠谱的，但偶尔也会有想彻底卸下防备、什么都不管只想放空一天的时候吧？”', followUp: '适合 Stage 3+ 夜晚聊天，接住她的脆弱感并提供零评判的安全空间。' }
+    ];
+
+    const FALLBACK_HOT_TRENDS = [
+      { title: '冬季城市光影艺术展打卡热潮，沉浸式展馆成周末首选', tags: ['看展', '艺术', '摄影', '周末'] },
+      { title: '低糖手工抹茶甜品与暖冬寿喜烧登顶美食榜', tags: ['抹茶', '甜品', '寿喜烧', '温泉蛋', '美食'] },
+      { title: '冬日木质调雪松香薰走红：年轻人下班后的居家疗愈仪式', tags: ['香薰', '雪松', '生活', '治愈'] },
+      { title: '高分治愈系猫咪纪录片上线，网友直呼太解压', tags: ['猫', '电影', '治愈'] },
+      { title: '逃离网红排队店：2026 年轻人更偏爱安静小众的“慢约会”', tags: ['安静', '约会', '咖啡', '生活'] }
+    ];
+
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function daysBetween(dateStr) {
+      if (!dateStr) return 1;
+      const diff = Math.floor((new Date() - new Date(dateStr + 'T00:00:00')) / 86400000);
+      return Math.max(1, diff + 1);
+    }
+    function daysUntilMonthDay(mmddOrFull) {
+      const now = new Date();
+      const parts = mmddOrFull.split('-');
+      const m = parseInt(parts.length === 3 ? parts[1] : parts[0], 10);
+      const d = parseInt(parts.length === 3 ? parts[2] : parts[1], 10);
+      if (isNaN(m) || isNaN(d)) return 30;
+      let target = new Date(now.getFullYear(), m - 1, d);
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (target < todayStart) target = new Date(now.getFullYear() + 1, m - 1, d);
+      return Math.round((target - todayStart) / 86400000);
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // StorageAdapter (IndexedDB Primary + localStorage Fallback + Supabase Sync)
+    // =========================================================================
+    const StorageAdapter = {
+      engine: 'IndexedDB',
+      openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async load() {
+        try {
+          const db = await this.openDB();
+          const data = await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get('root');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          if (data && Array.isArray(data.persons) && data.persons.length > 0) {
+            this.engine = 'IndexedDB';
+            return data;
+          }
+        } catch (e) {
+          this.engine = 'localStorage (降级)';
+        }
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.persons) && parsed.persons.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return createDefaultState();
+      },
+      async save(data) {
+        try {
+          const db = await this.openDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(data, 'root');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          this.engine = 'IndexedDB';
+        } catch (e) {
+          this.engine = 'localStorage (降级)';
+        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+      },
+      sanitizeForBackup(data) {
+        const clone = JSON.parse(JSON.stringify(data));
+        if (clone.settings && clone.settings.api) clone.settings.api.key = '';
+        if (clone.settings && clone.settings.supabase) clone.settings.supabase.key = '';
+        if (clone.settings && clone.settings.accessLock) clone.settings.accessLock = { enabled: false, hash: '' };
+        return clone;
+      }
+    };
+
+    function createDefaultState() {
+      return {
+        darkMode: false,
+        activeTab: 'wingman',
+        activePersonId: 'p_lin',
+        wingmanSubMode: 'reply', // 'reply' | 'sandbox'
+        dateSubTab: 'pre',
+        chronicleSubTab: 'timeline',
+        settingsTab: 'model',
+        settings: {
+          voiceProfile: { tone: 'warm', messageLength: 'short', emojiHabit: 'minimal' },
+          api: { url: '', model: '', key: '', supportsVision: true },
+          supabase: { url: '', key: '' },
+          accessLock: { enabled: false, hash: '' },
+          prompts: { ...DEFAULT_PROMPTS }
+        },
+        persons: [
+          {
+            id: 'p_lin',
+            nickname: '林小满（演示档案）',
+            avatar: '🌸',
+            metDate: '2026-11-12',
+            stage: 3,
+            stats: { comfort: 72, attraction: 65, investment: 60 },
+            attachmentHint: 'secure',
+            traits: ['INFJ', '略慢热', '喜欢看展', '爱喝燕麦拿铁', '猫派'],
+            likes: [
+              { id: 'l1', content: '温泉蛋与寿喜烧', category: 'food', updatedAt: '2026-12-06' },
+              { id: 'l2', content: '安静的艺术展与胶片摄影', category: 'hobby', updatedAt: '2026-11-24' },
+              { id: 'l3', content: '木质调雪松香薰', category: 'aesthetic', updatedAt: '2026-12-14' },
+              { id: 'l4', content: '抹茶大福与少糖甜品', category: 'food', updatedAt: '2026-12-14' }
+            ],
+            dislikes: [
+              { id: 'd1', content: '不太能吃辣、不吃香菜', category: 'food', updatedAt: '2026-11-24' },
+              { id: 'd2', content: '讨厌吵闹拥挤的网红排队店', category: 'lifestyle', updatedAt: '2026-12-06' },
+              { id: 'd3', content: '反感敷衍和居高临下的说教', category: 'boundary', updatedAt: '2026-11-19' }
+            ],
+            wishlist: [
+              { id: 'w1', content: '冬季莫奈光影艺术展', category: 'hobby', updatedAt: '2026-12-14' },
+              { id: 'w2', content: '便携拍立得相纸', category: 'gift', updatedAt: '2026-12-18' }
+            ],
+            insideJokes: [
+              { id: 'j1', phrase: '「寿喜烧品鉴师」', story: '第二次吃饭时她认真研究温泉蛋蘸牛肉的最佳秒数，被我封为首席品鉴师', date: '2026-12-06' },
+              { id: 'j2', phrase: '「加班城市灯光秀」', story: '某天晚上她加班拍窗外夜景，我说这是公司附赠的免费夜景席位，后来她加班都会发图打卡', date: '2026-12-11' }
+            ],
+            chronicle: [
+              {
+                id: 'e1', type: 'chat_milestone', sequenceNumber: 1, title: '初次破冰 · 聊到彼此养猫的趣事',
+                date: '2026-11-15', location: '线上微信', atmosphereScore: 4,
+                summary: '从朋友圈的一张橘猫照片切入，聊了整整一个多小时，她主动分享了以前喂流浪猫的故事，回复速度很稳定。',
+                herMood: '好奇、轻松', myFeeling: '本来还有点紧张，结果聊起猫之后完全放开了，觉得她是个很温柔细腻的人。',
+                selfEnergyDelta: 1, isMilestone: true
+              },
+              {
+                id: 'e2', type: 'dining', sequenceNumber: 1, title: '第一次一起吃饭 · 安静小酒馆简餐',
+                date: '2026-11-24', location: '安福路小馆', atmosphereScore: 4,
+                summary: '约了周日傍晚的简餐，提前避开了辣菜。刚见面有点微拘谨，半小时后聊到胶片相机和旅行逐渐打开话匣子。',
+                herMood: '礼貌转松弛', myFeeling: '见到真人的第一眼比照片更有气质，虽然前二十分钟我手心有点出汗，但后来笑得很开心。',
+                selfEnergyDelta: 1, isMilestone: true
+              },
+              {
+                id: 'e3', type: 'dining', sequenceNumber: 2, title: '第二次一起吃饭 · 寿喜烧与江边散步',
+                date: '2026-12-06', location: '静安区寿喜烧 & 苏州河畔', atmosphereScore: 5,
+                summary: '她超喜欢吃温泉蛋！吃完饭顺路沿河散步了 40 分钟，晚风很舒服，她主动聊起自己工作上的小烦恼，明显更信任我了。',
+                herMood: '开心、有分享欲', myFeeling: '散步时肩膀偶尔轻轻碰到，那一刻特别希望这条路再长一点，回家路上整个人都是满电状态。',
+                selfEnergyDelta: 2, isMilestone: true
+              },
+              {
+                id: 'e4', type: 'call', sequenceNumber: 1, title: '第一次深夜语音 · 互相吐槽加班',
+                date: '2026-12-14', location: '微信语音 52 分钟', atmosphereScore: 5,
+                summary: '她刚赶完项目，聊了快一小时，顺口提到很喜欢雪松木质香薰和抹茶大福，还说下个月想去看莫奈光影展。',
+                herMood: '放松、略带依赖', myFeeling: '听着她声音慢慢从疲惫变得轻快，觉得自己真的能给她带来一点情绪价值，很有成就感。',
+                selfEnergyDelta: 2, isMilestone: true
+              }
+            ],
+            hooks: [
+              { id: 'h1', content: '她提过想去看「冬季莫奈光影艺术展」', sourceEventId: 'e4', suggestedWindow: '本周末或下周末', status: 'pending' },
+              { id: 'h2', content: '她最近迷上抹茶大福，见面可顺路带一家口碑好的', sourceEventId: 'e4', suggestedWindow: '下次见面伴手礼', status: 'pending' }
+            ],
+            quests: [
+              { id: 'q1', type: '主线', title: '借「冬季莫奈光影展」伏笔发起一次低压力周末邀约', done: false },
+              { id: 'q2', type: '支线', title: '下次见面顺路带一份低糖抹茶大福，制造“记住小细节”的惊喜', done: false }
+            ],
+            occasions: [
+              { id: 'o1', name: '圣诞节（平安夜/圣诞）', date: '12-25', isRecurring: true, advanceDays: 7 },
+              { id: 'o2', name: '跨年之夜', date: '12-31', isRecurring: true, advanceDays: 10 },
+              { id: 'o3', name: '情人节', date: '02-14', isRecurring: true, advanceDays: 14 },
+              { id: 'o4', name: '相识 100 天纪念', date: '02-19', isRecurring: false, advanceDays: 7 },
+              { id: 'o5', name: '她的生日', date: '03-18', isRecurring: true, advanceDays: 14 }
+            ],
+            datePlan: {
+              title: '低压力艺术感半日约会 · 莫奈展与暖冬甜品',
+              budgetLevel: 'medium',
+              activePlanB: {},
+              timeline: [
+                { time: '14:30', activity: '看「冬季莫奈光影展」', place: '美术馆西馆（提前预约避峰）', planB: '若排队超过 25 分钟：改去附近独立胶片书店 + 手冲咖啡馆翻画册' },
+                { time: '16:30', activity: '下午茶歇脚 + 顺手送抹茶大福', place: '美术馆步行 6 分钟安静日式茶室', planB: '若茶室客满：改去沿江落地窗燕麦拿铁咖啡馆' },
+                { time: '18:00', activity: '晚餐（清淡暖胃，无辣无香菜）', place: '提前订座的日式寿喜烧 / 创意轻食小馆', planB: '若天气转冷下雨：直接选商场连廊内安静的菌菇锅物' }
+              ],
+              pocketTopics: [
+                { id: 'pt1', topic: '“如果能把今天展里的一幅画挂在自己房间，你会选哪张？”', reason: '承接看展当下体验，从表层过渡到审美偏好', used: false },
+                { id: 'pt2', topic: '“你上次说想入拍立得相纸，平时出门更爱拍风景还是抓拍瞬间？”', reason: '呼应她的愿望清单，展示你在认真听她说话', used: false },
+                { id: 'pt3', topic: '“首席寿喜烧品鉴师，今天这家能打几分？”', reason: '调用专属梗「寿喜烧品鉴师」，瞬间拉近距离', used: false }
+              ],
+              followUp24h: [
+                { timing: '当晚到家后（1小时内）', text: '我到家啦，今天逛展和散步都很开心，感觉一星期的电量都被充满电了。你回去早点洗漱休息，晚安～' },
+                { timing: '次日午后（12–20小时）', text: '刚翻相册看到昨天顺手抓拍的那张光影，质感绝了，发你存图！（附1张自然好看的照片）' },
+                { timing: '自然埋下次伏笔', text: '对了，昨天听你说喜欢雪松味，刚好朋友推荐了家小众手作香薰店，改天有空带你去闻闻看。' }
+              ]
+            },
+            wingmanHistory: [],
+            sandboxResult: null,
+            usedTopicIds: [],
+            topicRadarResults: [],
+            monthlyReportText: ''
+          }
+        ]
+      };
+    }
+
+    let state = createDefaultState();
+    let compassChart = null;
+    let archivistDraft = null;
+    let selectedArchEnergy = 1;
+    let lastEscTime = 0;
+    let pendingScreenshotBase64 = null; // In-memory ONLY, never saved to DB
+    let ocrProgressText = '';
+    let selectedOccasionName = '圣诞节（平安夜/圣诞）';
+    let selectedGiftTier = 'thoughtful';
+
+    function saveState() { StorageAdapter.save(state); }
+    function getActivePerson() { return state.persons.find(p => p.id === state.activePersonId) || state.persons[0]; }
+
+    // =========================================================================
+    // Toast & Clipboard Helpers
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = { info: 'bg-[#262220] text-white', success: 'bg-[#4A9E7D] text-white', warn: 'bg-[#E59A3E] text-white', error: 'bg-[#D9534F] text-white' };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs font-medium shadow-lg animate-in ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2500);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板', 'success')).catch(() => fallbackCopy(text));
+      } else { fallbackCopy(text); }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('已复制到剪贴板', 'success'); } catch (e) { showToast('复制失败，请手动选中', 'warn'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // LLM Caller (Text + Multimodal Vision) & On-Demand Browser OCR (Tesseract.js)
+    // =========================================================================
+    function hasLiveLLM() {
+      const a = state.settings.api;
+      if (!a || !a.url) return false;
+      const isProxy = a.url.trim().startsWith('/api/');
+      const isHttps = a.url.trim().startsWith('https://');
+      return (isProxy || (isHttps && a.key && a.key.trim().length > 5 && a.model && a.model.trim()));
+    }
+
+    async function callLLMStructured(systemPrompt, userText, imageBase64 = null) {
+      const { url, model, key } = state.settings.api;
+      const headers = { 'Content-Type': 'application/json' };
+      if (key && key.trim()) headers['Authorization'] = `Bearer ${key.trim()}`;
+
+      const userContent = imageBase64
+        ? [{ type: 'text', text: userText }, { type: 'image_url', image_url: { url: imageBase64 } }]
+        : userText;
+
+      const resp = await fetch(url.trim(), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: model ? model.trim() : 'gemini-2.5-flash',
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContent }
+          ]
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const content = data?.choices?.[0]?.message?.content || '';
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('Invalid JSON response');
+      return JSON.parse(jsonMatch[0]);
+    }
+
+    function loadTesseractScript() {
+      return new Promise((resolve, reject) => {
+        if (window.Tesseract) return resolve(window.Tesseract);
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => resolve(window.Tesseract);
+        s.onerror = () => reject(new Error('Tesseract.js 加载失败'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function runBrowserOCR(imageBase64) {
+      ocrProgressText = '正在加载浏览器端开源 OCR 引擎 (Tesseract.js)...';
+      updateOcrStatusBanner();
+      const Tesseract = await loadTesseractScript();
+      const worker = await Tesseract.createWorker('chi_sim+eng', 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            ocrProgressText = `本地 OCR 识别中：${Math.round((m.progress || 0) * 100)}%（图片仅在本地处理）`;
+            updateOcrStatusBanner();
+          } else if (m.status) {
+            ocrProgressText = `准备中文语言包：${m.status}...`;
+            updateOcrStatusBanner();
+          }
+        }
+      });
+      const ret = await worker.recognize(imageBase64);
+      await worker.terminate();
+      ocrProgressText = '';
+      updateOcrStatusBanner();
+      return (ret.data.text || '').replace(/\n{2,}/g, '\n').trim();
+    }
+
+    function updateOcrStatusBanner() {
+      const el = document.getElementById('ocr-status-banner');
+      if (!el) return;
+      if (ocrProgressText) {
+        el.classList.remove('hidden');
+        el.textContent = ocrProgressText;
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5 Real-Life Agents (All Live-LLM Enabled + Rich Local Fallbacks)
+    // =========================================================================
+    function buildPersonContextSummary(person) {
+      const likes = person.likes.map(l => l.content).join('、') || '暂无';
+      const dislikes = person.dislikes.map(d => d.content).join('、') || '暂无';
+      const hooks = person.hooks.filter(h => h.status === 'pending').map(h => h.content).join('；') || '暂无';
+      const recent = person.chronicle.slice(-2).map(e => `${e.date} ${e.title}`).join('；') || '暂无';
+      return `对象:${person.nickname}, 阶段:Stage ${person.stage}(${STAGE_META[person.stage].name}), 依恋:${person.attachmentHint}, 喜好:${likes}, 雷区:${dislikes}, 未用伏笔:${hooks}, 近期经历:${recent}`;
+    }
+
+    // Agent 1A: Wingman Reply + Guided Questioning & Progression (supports Multimodal Screenshot!)
+    async function runWingmanAgent(textInput, imageBase64, person) {
+      const vp = state.settings.voiceProfile;
+      const ctx = buildPersonContextSummary(person);
+      const useVision = Boolean(imageBase64 && hasLiveLLM() && state.settings.api.supportsVision);
+
+      if (hasLiveLLM()) {
+        try {
+          const sys = `${state.settings.prompts.wingman} 用户语感:(语气:${vp.tone}, 长度:${vp.messageLength}, 表情:${vp.emojiHabit})。严格输出纯JSON：{"extractedDialogue":string,"bidType":string,"subtext":string,"rhythmAdvice":string,"delta":{"comfort":number,"attraction":number,"investment":number},"suggestions":[{"style":"轻松幽默"|"真诚共情"|"稳健推进","text":string,"guidedHook":string,"nextStep":string}],"newMemoryCandidates":string[],"warning":string}`;
+          const usr = useVision
+            ? `${ctx}。请直接看这张微信聊天截图（左侧气泡是她，右侧是我），先提取关键对话到 extractedDialogue，再给出引导式回复与推进路径。补充说明：${textInput || '无'}`
+            : `${ctx}。对话内容：「${textInput}」`;
+          const res = await callLLMStructured(sys, usr, useVision ? imageBase64 : null);
+          if (res && Array.isArray(res.suggestions) && res.suggestions.length >= 2) {
+            return { ...res, source: useVision ? 'live-vision' : 'live-text' };
+          }
+        } catch (err) {
+          showToast('实时大模型调用失败，已自动切回本地心理学引擎', 'warn');
+        }
+      }
+
+      // Context-Aware Local Guided Engine
+      const msg = (textInput || '（聊天截图对话）').trim();
+      const like1 = person.likes[0]?.content || '好吃的小店';
+      const hook1 = person.hooks.find(h => h.status === 'pending')?.content || '周末一起去看展';
+      const em = vp.emojiHabit === 'none' ? '' : (vp.emojiHabit === 'minimal' ? '～' : ' 😊');
+      const memCands = [];
+      const lm = msg.match(/(?:喜欢|想去|想吃|想看|迷上)([^，。；！\n]{2,14})/);
+      if (lm) memCands.push(lm[0]);
+
+      if (/累|加班|烦|压力|头疼|下班|困/.test(msg)) {
+        return {
+          source: 'offline',
+          extractedDialogue: msg,
+          bidType: '情绪倾诉型 Bid（渴望被看见与安抚）',
+          subtext: '她发消息不是求职场方案，而是想在你这里卸下疲惫、获得一点温暖情绪价值。',
+          rhythmAdvice: '回复简短温暖，先接情绪再抛一个零压力二选一轻提问，切忌长篇说教。',
+          delta: { comfort: 4, attraction: 2, investment: 2 },
+          suggestions: [
+            { style: '轻松幽默', text: `辛苦啦，看来今天又是被工作追着跑的一天${em} 现在最想奖励自己一顿热乎乎的夜宵，还是直接躺平放空？`, guidedHook: '用“夜宵 vs 躺平”二选一引导，比干问“吃了吗”好接十倍。', nextStep: '若她选想吃东西，顺势聊她爱吃的口味并埋周末约饭伏笔。' },
+            { style: '真诚共情', text: `听着就好辛苦，回去路上慢点，到家赶紧洗个热水澡把今天这股累劲冲掉${em}`, guidedHook: '低压力纯陪伴，不强制她疲惫时必须长篇回复。', nextStep: '第二天中午自然问候一句“昨晚睡回血了吗”，延续关心感。' },
+            { style: '稳健推进', text: `辛苦了！等这波项目忙完，周末带你去吃「${like1}」补补元气，你觉得周六晚上还是周日午后更舒服？`, guidedHook: '直接给出低压力时间二选一，大幅降低她做决定的心智负担。', nextStep: '一旦她挑了时段，立刻敲定轻松行程并切到「约会策划」备好 Plan B。' }
+          ],
+          newMemoryCandidates: memCands.length ? memCands : ['近期工作较忙/加班，需要多给情绪减压'],
+          warning: '避坑：别回“怎么又加班”或帮她分析老板，也别只回一句敷衍的“早点睡”。'
+        };
+      }
+
+      if (/周末|再看|可能|忙|改天|不确定/.test(msg)) {
+        return {
+          source: 'offline',
+          extractedDialogue: msg,
+          bidType: '留白与节奏测试信号',
+          subtext: '她暂时没给明确答应，重点是展现你的松弛感与边界，不要流露焦急或连环追问。',
+          rhythmAdvice: '给足台阶并体面收尾，把主动权轻轻留给她，反而最能守住吸引力。',
+          delta: { comfort: 3, attraction: 4, investment: 1 },
+          suggestions: [
+            { style: '轻松幽默', text: `没问题，大忙人行程优先，等你档期空出来了随时召唤我这位候补饭搭子${em}`, guidedHook: '轻幽默卸压，不给任何愧疚感。', nextStep: '接下来 1–2 天不必追问，用「话题雷达」找一个轻松生活分享重新自然互动。' },
+            { style: '真诚共情', text: `好呀完全不急，这周先好好处理自己的事，等你忙完想出门透透气了再约就行${em}`, guidedHook: '高安全感回应，对慢热型对象特别加分。', nextStep: '等她主动提近况时再顺势接回「' + hook1 + '」。' },
+            { style: '稳健推进', text: `OK～那我这周先去把附近那家小店踩个点，等你方便了直接带你抄近道，对了你平时更爱下午茶还是晚餐局？`, guidedHook: '体面退一步的同时，顺手收集她偏好的约会时段。', nextStep: '根据她选的时段，下次邀约命中率会高很多。' }
+          ],
+          newMemoryCandidates: memCands,
+          warning: '避坑：千万不要追问“那你周六上午有空吗？”，连环追问会瞬间暴露需求感。'
+        };
+      }
+
+      return {
+        source: 'offline',
+        extractedDialogue: msg,
+        bidType: '日常正向连接 Bid（升温窗口）',
+        subtext: '她保持着不错的互动意愿，现在最适合用「引导式提问」把表层闲聊引向兴趣共鸣。',
+        rhythmAdvice: '字数保持与她相当（1:1 到 1:1.3），接住她的关键词并抛一个有画面感的小钩子。',
+        delta: { comfort: 3, attraction: 3, investment: 3 },
+        suggestions: [
+          { style: '轻松幽默', text: `哈哈听起来挺有画面感的，你平时遇到这种事是会先笑出声，还是淡定观察那派？`, guidedHook: '二选一性格轻提问，极易激发对方自我表露。', nextStep: '顺着她的回答调侃彼此的共同点，制造“咱俩挺合拍”的心理暗示。' },
+          { style: '真诚共情', text: `感觉你总能捕捉到生活里很有意思的小细节，跟你聊这个心情一下子就轻松了${em}`, guidedHook: '具体赞美她的特质，比泛泛夸“你真好”高级得多。', nextStep: '等她开心回应后，自然分享一件你自己今天的小趣事形成双向流动。' },
+          { style: '稳健推进', text: `说到这个，我记得「${hook1}」，感觉和你的审美超搭！你平时周末更喜欢安静逛展还是到处探店？`, guidedHook: '串联历史记忆伏笔 + 偏好二选一引导。', nextStep: '她只要接了话，下一句就能顺水推舟约好具体周末。' }
+        ],
+        newMemoryCandidates: memCands,
+        warning: '避坑：别只回“哈哈是的”把天聊死，也别连续丢超过两个问题像面试一样。'
+      };
+    }
+
+    // Agent 1B: Pre-send Sandbox Check (发前试水)
+    async function runPreSendSandbox(draftText, person) {
+      const ctx = buildPersonContextSummary(person);
+      if (hasLiveLLM()) {
+        try {
+          const sys = `${state.settings.prompts.wingman} 当前任务是「发前试水把关」：评估用户准备发出的草稿。输出纯JSON：{"score":number,"verdict":string,"herPerspective":string,"issues":string[],"polished":[{"label":string,"text":string}]}`;
+          const usr = `${ctx}。用户打算发出这句话：「${draftText}」，请帮他把关打分并给出 2 个更自然的高情商改写。`;
+          const res = await callLLMStructured(sys, usr);
+          if (res && typeof res.score === 'number') return { ...res, source: 'live' };
+        } catch (e) {}
+      }
+
+      const len = draftText.length;
+      const tooManyQ = (draftText.match(/[？?]/g) || []).length >= 2;
+      const preachy = /应该|多喝热水|早点睡|你怎么|为什么不/.test(draftText);
+      const needy = /在干嘛|怎么不回|想你了|好想见你/.test(draftText) && person.stage <= 2;
+
+      let score = 82;
+      const issues = [];
+      if (len > 65) { score -= 12; issues.push('字数略长，容易显得用力过猛或给对方阅读压力。'); }
+      if (tooManyQ) { score -= 14; issues.push('一句话里包含多个问号，容易像“查户口”。'); }
+      if (preachy) { score -= 18; issues.push('带有轻微说教或模板化关怀口吻，建议换成更松弛的共情表达。'); }
+      if (needy) { score -= 15; issues.push('在当前阶段显得需求感偏强，建议适度留白。'); }
+      if (issues.length === 0) issues.push('整体语气自然得体，没有明显踩雷点，可按下面微调增加一点引导钩子。');
+
+      return {
+        source: 'offline',
+        score: Math.max(35, Math.min(96, score)),
+        verdict: score >= 80 ? '放心发送（表现稳健）' : (score >= 65 ? '建议微调后再发（略有压迫或平淡）' : '高风险预警（容易踩雷或掉价）'),
+        herPerspective: score >= 80
+          ? '她读到后会觉得轻松自然、没有压迫感，愿意顺手接你的话。'
+          : '她可能会觉得有点不知道怎么接，或者感受到轻微压力而选择晚点再回。',
+        issues,
+        polished: [
+          { label: '更松弛精简版', text: draftText.length > 32 ? draftText.slice(0, 26).replace(/[？?]+$/, '') + '～你最近节奏怎么样？' : draftText + '，感觉挺有意思的～' },
+          { label: '带引导钩子版', text: `哈哈说到这个，我刚好想到一个好玩的事——你平时更偏爱轻松宅家，还是趁天气好出门逛逛？` }
+        ]
+      };
+    }
+
+    // Agent 2: Three-Source Topic Radar (Memory + Hot Trends Filtered + Curated Depth Library)
+    async function runTopicRadarAgent(person, customTrendText = '') {
+      const likes = person.likes.map(l => l.content);
+      const ctx = buildPersonContextSummary(person);
+
+      // Try fetching live /api/trends when deployed on Cloudflare/Vercel (fails gracefully to curated fallback)
+      let hotPool = FALLBACK_HOT_TRENDS;
+      try {
+        if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost')) {
+          const tr = await fetch('/api/trends');
+          if (tr.ok) {
+            const j = await tr.json();
+            if (Array.isArray(j.items) && j.items.length) hotPool = j.items;
+          }
+        }
+      } catch (e) {}
+
+      // Match best trend to her likes
+      const matchedTrend = customTrendText.trim()
+        ? { title: customTrendText.trim(), isCustom: true }
+        : (hotPool.find(t => t.tags && t.tags.some(tg => likes.some(lk => lk.includes(tg)))) || hotPool[0]);
+
+      if (hasLiveLLM()) {
+        try {
+          const sys = `${state.settings.prompts.topics} 严格输出纯JSON：{"items":[{"source":"记忆延续"|"热点兴趣过滤"|"分级破冰库","badge":string,"opener":string,"guidedQuestion":string,"why":string}]}`;
+          const usr = `${ctx}。今日匹配热点：「${matchedTrend.title}」。请严格生成 3 条分别来自「记忆延续」「热点兴趣过滤」「分级破冰库」的自然开场白与引导式提问。`;
+          const res = await callLLMStructured(sys, usr);
+          if (res && Array.isArray(res.items) && res.items.length >= 2) {
+            return { items: res.items, matchedTrend: matchedTrend.title, source: 'live' };
+          }
+        } catch (e) {}
+      }
+
+      // Local Three-Source Generator
+      const hook = person.hooks.find(h => h.status === 'pending')?.content || '上次聊到的小店';
+      const targetDepth = person.stage <= 2 ? 'light' : (person.stage <= 4 ? 'medium' : 'deep');
+      const unused = TOPIC_LIBRARY.filter(t => t.depth === targetDepth && !(person.usedTopicIds || []).includes(t.id));
+      const pickedTopic = unused[0] || TOPIC_LIBRARY.find(t => t.depth === targetDepth) || TOPIC_LIBRARY[0];
+
+      return {
+        source: 'offline',
+        matchedTrend: matchedTrend.title,
+        items: [
+          {
+            source: '记忆延续',
+            badge: '最高转化率',
+            opener: `刚路过一家挺有氛围的小店，突然想起之前听你说「${hook}」，最近忙完这阵有计划去逛逛吗？`,
+            guidedQuestion: '顺带给一个二选一：“你是更喜欢趁周末人少早点去，还是傍晚去顺便吃个晚饭？”',
+            why: '精准呼应她过往随口提过的伏笔，自然传递“我一直在认真记住你的事”。'
+          },
+          {
+            source: '热点兴趣过滤',
+            badge: matchedTrend.isCustom ? '你的自定义热点' : '按她的喜好筛选',
+            opener: `刚刷到一条挺有意思的：「${matchedTrend.title}」，第一反应就觉得你应该会感兴趣，顺手分享给你～`,
+            guidedQuestion: '轻引导提问：“你刷到过这个吗？换成你的话会被这种风格种草吗？”',
+            why: '绝不拿无关热点尬聊，而是围绕她的真实兴趣点切入，开场零突兀感。'
+          },
+          {
+            source: '分级破冰库',
+            badge: `深度: ${targetDepth.toUpperCase()} · 不重复`,
+            topicId: pickedTopic.id,
+            opener: pickedTopic.text,
+            guidedQuestion: pickedTopic.followUp,
+            why: `匹配当前 Stage ${person.stage} 的社会渗透深度，轻松激发分享欲。`
+          }
+        ]
+      };
+    }
+
+    // Agent 3: Offline Memory Archivist
+    async function runOfflineArchivistAgent(rawText, eventType, date, location, energy, person) {
+      const seq = person.chronicle.filter(e => e.type === eventType).length + 1;
+      const typeLabel = EVENT_TYPE_LABELS[eventType] || '相处记录';
+
+      if (hasLiveLLM()) {
+        try {
+          const sys = `${state.settings.prompts.archivist} 严格输出纯JSON：{"title":string,"summary":string,"herMood":string,"atmosphereScore":1|2|3|4|5,"myFeeling":string,"newLikes":string[],"newDislikes":string[],"newHooks":string[]}`;
+          const usr = `事件：第${seq}次${typeLabel}，日期：${date}，地点：${location || '未填'}，自我能量：${energy}。原始复盘：「${rawText}」`;
+          const res = await callLLMStructured(sys, usr);
+          if (res && res.title && res.summary) return { ...res, sequenceNumber: seq, type: eventType, date, location, selfEnergyDelta: energy, source: 'live' };
+        } catch (e) {}
+      }
+
+      const newLikes = [], newDislikes = [], newHooks = [];
+      (rawText.match(/(?:喜欢|爱吃|爱喝|偏爱|迷上)([^，。；！\n]{2,12})/g) || []).forEach(m => {
+        const c = m.replace(/^(喜欢|爱吃|爱喝|偏爱|迷上)/, '').trim();
+        if (c && !newLikes.includes(c)) newLikes.push(c);
+      });
+      (rawText.match(/(?:不太能吃|不吃|讨厌|反感|不喜欢|忌口)([^，。；！\n]{2,12})/g) || []).forEach(m => {
+        if (!newDislikes.includes(m.trim())) newDislikes.push(m.trim());
+      });
+      (rawText.match(/(?:下次|下个月|改天|周末|想去|想看|打算去)([^，。；！\n]{2,18})/g) || []).forEach(m => {
+        if (!newHooks.includes(m.trim())) newHooks.push(m.trim());
+      });
+
+      const fm = rawText.match(/(?:我今天|我当时|感觉我|我觉得|挺开心|有点紧张|很放松|有点累)([^。\n]{3,40})/);
+      const myFeeling = fm ? fm[0] : (energy >= 1 ? '这次相处很自然开心，回家后感觉被充电了。' : (energy < 0 ? '这次互动略微有点紧绷，后续放慢节奏保护自己。' : '互动平稳，继续自然观察。'));
+      return {
+        source: 'offline', type: eventType, sequenceNumber: seq, date, location: location || '线下相聚',
+        title: `第 ${seq} 次${typeLabel}${location ? ' · ' + location : ''}`,
+        summary: rawText.slice(0, 150) + (rawText.length > 150 ? '...' : ''),
+        herMood: /开心|笑|主动|轻松/.test(rawText) ? '开心、自然松弛' : '温和友好',
+        atmosphereScore: energy === 2 ? 5 : (energy === 1 ? 4 : (energy === 0 ? 3 : 2)),
+        myFeeling, selfEnergyDelta: energy, newLikes, newDislikes, newHooks
+      };
+    }
+
+    // Agent 4A: Date Architect (LLM-Enabled + Fallback)
+    async function runDateArchitectAgent(person, budgetLevel) {
+      const ctx = buildPersonContextSummary(person);
+      if (hasLiveLLM()) {
+        try {
+          const sys = `${state.settings.prompts.planner} 输出纯JSON：{"title":string,"timeline":[{"time":string,"activity":string,"place":string,"planB":string}],"pocketTopics":[{"topic":string,"reason":string}],"followUp24h":[{"timing":string,"text":string}]}`;
+          const usr = `${ctx}。预算档位：${budgetLevel}。请生成一套 3 段式低压力约会动线（含雨天/排队Plan B）、3张约中防冷场口袋话题卡、以及3条约后24小时跟进话术。`;
+          const res = await callLLMStructured(sys, usr);
+          if (res && Array.isArray(res.timeline) && res.timeline.length >= 2) {
+            person.datePlan = {
+              title: res.title, budgetLevel, activePlanB: {},
+              timeline: res.timeline,
+              pocketTopics: (res.pocketTopics || []).map((pt, i) => ({ id: 'pt_' + Date.now() + i, ...pt, used: false })),
+              followUp24h: res.followUp24h || person.datePlan.followUp24h
+            };
+            saveState();
+            return 'live';
+          }
+        } catch (e) {}
+      }
+
+      const avoid = person.dislikes.map(d => d.content).join('、') || '无特殊忌口';
+      const hook1 = person.hooks.find(h => h.status === 'pending')?.content || '城市小众展览或安静书店';
+      const like1 = person.likes[0]?.content || '高评分安静小馆';
+      const like2 = person.likes[1]?.content || '特色下午茶';
+      const bLabel = budgetLevel === 'light' ? '轻预算松弛感半日约会' : (budgetLevel === 'special' ? '高仪式感专属约会' : '质感舒适半日动线');
+
+      person.datePlan = {
+        title: `${bLabel} · 结合「${like1}」与记忆伏笔`,
+        budgetLevel, activePlanB: {},
+        timeline: [
+          { time: '14:30', activity: `主线体验：围绕「${hook1.slice(0, 18)}」`, place: '提前预约低密度文化空间', planB: '若遇下雨或排队 > 20分钟：无缝切至附近独立书店 + 手冲咖啡' },
+          { time: '16:30', activity: `慢节奏歇脚：${like2}`, place: '步行 8 分钟内安静茶室（避开：' + avoid.slice(0, 15) + '）', planB: '若店内满座：改去沿江开阔咖啡馆外带漫步' },
+          { time: '18:00', activity: `暖胃晚餐：呼应「${like1}」`, place: budgetLevel === 'special' ? '提前订窗边位的氛围餐厅' : '口碑好、不吵闹的宝藏小馆', planB: '若临时换口味：备选同商圈清淡菌菇锅物' }
+        ],
+        pocketTopics: [
+          { id: 'pt_' + Date.now() + '1', topic: `“如果把今天的体验拍成一部短片，你会给它起什么名字？”`, reason: '激发分享欲与创意共鸣', used: false },
+          { id: 'pt_' + Date.now() + '2', topic: `“记得你之前提过喜欢「${like1}」，今天这家算不算过关？”`, reason: '自然展示你记住了她的细节偏好', used: false },
+          { id: 'pt_' + Date.now() + '3', topic: '“最近有没有一件让你觉得‘虽然很小但挺治愈’的事？”', reason: '社会渗透理论中层过渡题', used: false }
+        ],
+        followUp24h: [
+          { timing: '当晚到家后（1小时内）', text: '我到家啦～今天和你待在一起特别放松，感觉一整周的电量都回来了。你也早点休息，晚安！' },
+          { timing: '次日午后（12–20小时）', text: '刚整理相册，昨天随手拍的那张氛围超好，发你存一张～' },
+          { timing: '顺势埋下次伏笔', text: `对了，听你聊到「${like2}」，我刚好收藏了一家安静小店，下周不忙一起去探个店？` }
+        ]
+      };
+      saveState();
+      return 'offline';
+    }
+
+    // Agent 4B: Gift Concierge
+    function generateGiftRecommendations(person, occasionName, budgetTier) {
+      const lowPressure = person.stage <= 2;
+      const likes = person.likes.map(l => l.content);
+      const wish = person.wishlist.map(w => w.content);
+      const pool = [];
+      if (wish.length) {
+        pool.push({
+          name: `呼应愿望清单：${wish[0]}（体验券或精选周边）`,
+          reason: `精准命中她在记忆中随口提过的「${wish[0]}」，最能体现走心。`,
+          script: `刚好看到「${wish[0]}」还不错，顺手备了一份，当作${occasionName}的小彩蛋～`
+        });
+      }
+      if (likes.length) {
+        pool.push({
+          name: `偏好定制：${likes[0]} 主题高质感礼盒`,
+          reason: `锚定已确认喜好「${likes[0]}」，实用且零心理压力。`,
+          script: `路过看到这个第一反应就是你肯定喜欢，${occasionName}快乐，一点小心意不用客气！`
+        });
+      }
+      pool.push({
+        name: lowPressure ? '小众木质香薰便携装 / 精品手冲挂耳礼盒' : '定制雪松香薰蜡烛 + 手写温情卡片',
+        reason: lowPressure ? 'Stage 1–2 低压力护栏推荐：高审美消耗品，不造成收礼负担。' : '兼顾审美与仪式感，能留在她的日常空间里。',
+        script: `挑了个很舒服的味道，希望忙完的时候点上能让你放松一点，${occasionName}快乐～`
+      });
+      if (person.stage >= 4) {
+        pool.push({
+          name: '「纯净版恋爱编年史」专属网页纪念册',
+          reason: '已进入深化期，可从本系统一键导出纯净纪念册送给她。',
+          script: '把我们认识以来一起吃过的饭、聊过的梗和我的心情都攒下来了，想把这份回忆送给你。'
+        });
+      }
+      return { lowPressure, items: pool };
+    }
+
+    // Agent 5: Compass Health Report + Live LLM Monthly Recap
+    function computeHealthReport(person) {
+      const events = person.chronicle || [];
+      const avgEnergy = events.length ? (events.reduce((s, e) => s + (e.selfEnergyDelta || 0), 0) / events.length) : 0;
+      const avgAtmos = events.length ? (events.reduce((s, e) => s + (e.atmosphereScore || 3), 0) / events.length) : 3;
+      const recent = events.slice(-3);
+      const drainStreak = recent.length >= 2 && recent.every(e => (e.selfEnergyDelta || 0) < 0);
+      const greenFlags = [], redFlags = [];
+
+      if (avgAtmos >= 4) greenFlags.push(`线下与深度互动氛围持续高分（均分 ${avgAtmos.toFixed(1)}/5），相处松弛自然。`);
+      if (person.insideJokes.length >= 1) greenFlags.push(`已沉淀 ${person.insideJokes.length} 个专属梗，正在形成独特的二人语言体系。`);
+      if (avgEnergy >= 0.8) greenFlags.push('自我情绪能量账本呈正向充电状态，这段关系在滋养你而非消耗你。');
+      if (person.stats.investment >= 55) greenFlags.push('对方投入度健康，存在主动分享或共同赴约的双向信号。');
+
+      if (drainStreak) redFlags.push('连续多次互动后感到内耗或紧绷，建议放慢节奏，优先保护自己的情绪边界。');
+      if (person.stats.comfort - person.stats.attraction >= 25) redFlags.push('舒适度远高于吸引力，注意适当展示个人生活魅力与轻松幽默，避免滑向纯倾诉树洞。');
+      if (person.stats.investment < 35) redFlags.push('对方当前投入度偏低，切忌单方面高频发小作文，适当留白观察。');
+
+      if (!greenFlags.length) greenFlags.push('关系处于初期探索阶段，保持真诚与松弛的节奏即可。');
+      if (!redFlags.length) redFlags.push('暂未检测到明显红旗信号，当前互动双向健康。');
+
+      return {
+        avgEnergy: avgEnergy.toFixed(1), avgAtmos: avgAtmos.toFixed(1), drainStreak, greenFlags, redFlags,
+        verdict: drainStreak ? '能量预警：近期内耗偏高，请先照顾好自己的边界。' : (avgEnergy >= 1 ? '双向滋养：整体氛围温暖且你处于正向充电状态。' : '平稳推进：互动节奏健康，善用记忆伏笔自然升温。')
+      };
+    }
+
+    async function runMonthlyRecapAgent(person) {
+      const ctx = buildPersonContextSummary(person);
+      const report = computeHealthReport(person);
+      if (hasLiveLLM()) {
+        try {
+          const sys = `${state.settings.prompts.compass} 输出纯JSON：{"recap":string}`;
+          const usr = `${ctx}。相识${daysBetween(person.metDate)}天，记录${person.chronicle.length}次经历，能量均分${report.avgEnergy}，氛围均分${report.avgAtmos}。请写一段 150 字左右温情、真诚、有洞察的月度关系复盘信。`;
+          const res = await callLLMStructured(sys, usr);
+          if (res && res.recap) { person.monthlyReportText = res.recap; saveState(); return; }
+        } catch (e) {}
+      }
+      const best = person.chronicle.slice().sort((a, b) => b.atmosphereScore - a.atmosphereScore)[0];
+      person.monthlyReportText = `截止今天，你和 ${person.nickname.replace('（演示档案）', '')} 已经走过了 ${daysBetween(person.metDate)} 天，共沉淀了 ${person.chronicle.length} 个珍贵片段与 ${person.insideJokes.length} 个专属暗号。最高光的瞬间是「${best ? best.title : '每一次真诚对话'}」，而你的情绪能量均分保持在 ${report.avgEnergy}，说明这段相处整体是在滋养你的。下个月不妨继续保持松弛感，顺着未触发的伏笔去解锁更多轻松回忆。`;
+      saveState();
+    }
+
+    // =========================================================================
+    // Local Access Lock (SHA-256 hashed, never stores plaintext passcode)
+    // =========================================================================
+    async function hashPasscode(pin) {
+      const salt = 'project_cupid_v4_lock_salt::';
+      const input = salt + String(pin || '');
+      if (window.crypto && window.crypto.subtle) {
+        const buf = new TextEncoder().encode(input);
+        const digest = await window.crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Simple fallback hash for restricted non-HTTPS contexts
+      let h = 2166136261;
+      for (let i = 0; i < input.length; i++) {
+        h ^= input.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fb_' + (h >>> 0).toString(16);
+    }
+
+    function isLockEnabled() {
+      return Boolean(state.settings && state.settings.accessLock && state.settings.accessLock.enabled && state.settings.accessLock.hash);
+    }
+
+    function syncLockUI() {
+      const enabled = isLockEnabled();
+      const lockBtn = document.getElementById('btn-lock-now');
+      if (lockBtn) lockBtn.classList.toggle('hidden', !enabled);
+      const badge = document.getElementById('lock-status-badge');
+      if (badge) {
+        badge.textContent = enabled ? '已启用保护' : '未启用';
+        badge.className = enabled
+          ? 'text-[11px] px-2 py-0.5 rounded-full bg-[#4A9E7D]/15 text-[#4A9E7D] font-medium'
+          : 'text-[11px] px-2 py-0.5 rounded-full card-surface text-muted';
+      }
+      const btnTest = document.getElementById('btn-test-lock-now');
+      const btnDis = document.getElementById('btn-disable-lock');
+      if (btnTest) btnTest.classList.toggle('hidden', !enabled);
+      if (btnDis) btnDis.classList.toggle('hidden', !enabled);
+    }
+
+    function showAppLock() {
+      const overlay = document.getElementById('app-lock-overlay');
+      const inp = document.getElementById('app-lock-input');
+      const err = document.getElementById('app-lock-error');
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      if (err) err.classList.add('hidden');
+      if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 60); }
+      window.lucide && lucide.createIcons();
+    }
+
+    function hideAppLock() {
+      const overlay = document.getElementById('app-lock-overlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // Render Core
+    // =========================================================================
+    function renderAll() {
+      document.body.classList.toggle('dark-mode', Boolean(state.darkMode));
+      renderSelectorsAndNav();
+      syncLockUI();
+      renderHUD();
+      renderMainView();
+      window.lucide && lucide.createIcons();
+    }
+
+    function renderSelectorsAndNav() {
+      const p = getActivePerson();
+      const days = daysBetween(p.metDate);
+      const opts = state.persons.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${escapeHtml(x.avatar || '🌸')} ${escapeHtml(x.nickname)}</option>`).join('');
+      document.getElementById('person-selector').innerHTML = opts;
+      document.getElementById('mobile-person-selector').innerHTML = opts;
+      document.getElementById('sidebar-person-meta').innerHTML = `<span>相识第 <strong class="coral-text">${days}</strong> 天</span><span class="px-2 py-0.5 rounded-full coral-soft-bg coral-text font-medium">${STAGE_META[p.stage].short}</span>`;
+      document.getElementById('mobile-header-sub').textContent = `相识第 ${days} 天 · ${STAGE_META[p.stage].name}`;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${active ? 'coral-soft-bg coral-text font-semibold' : 'text-muted hover:bg-black/5'}`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `mobile-nav-btn flex flex-col items-center gap-0.5 text-[11px] px-2 py-1 ${active ? 'coral-text font-semibold' : 'text-muted'}`;
+      });
+
+      const pill = document.getElementById('engine-status-pill');
+      const live = hasLiveLLM();
+      const vision = state.settings.api.supportsVision;
+      pill.innerHTML = live
+        ? `<span class="inline-flex items-center gap-1 text-[#4A9E7D]"><span class="w-1.5 h-1.5 rounded-full bg-[#4A9E7D]"></span> 实时AI (${vision ? '多模态看图' : '文本+OCR'})</span>`
+        : `<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#E59A3E]"></span> 本地引擎 · ${StorageAdapter.engine}</span>`;
+    }
+
+    function renderStatBar(label, val, color) {
+      const c = Math.max(0, Math.min(100, val));
+      return `<div><div class="flex justify-between text-[11px] mb-1"><span class="text-muted">${label}</span><span class="font-semibold">${c}</span></div><div class="h-1.5 w-full rounded-full bg-black/10 overflow-hidden"><div class="h-full rounded-full transition-all duration-500" style="width:${c}%;background:${color};"></div></div></div>`;
+    }
+
+    function renderHUD() {
+      const p = getActivePerson();
+      const stage = STAGE_META[p.stage];
+      const pendingHooks = p.hooks.filter(h => h.status === 'pending');
+      const nextOcc = [...p.occasions].sort((a, b) => daysUntilMonthDay(a.date) - daysUntilMonthDay(b.date))[0];
+      const report = computeHealthReport(p);
+      const html = `
+        <div class="subtle-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between"><span class="text-xs font-bold">关系三维 HUD</span><span class="text-[11px] px-2 py-0.5 rounded-full coral-soft-bg coral-text font-medium">${stage.name}</span></div>
+          <div class="space-y-2.5">
+            ${renderStatBar('舒适度 Comfort', p.stats.comfort, '#4A9E7D')}
+            ${renderStatBar('吸引力 Attraction', p.stats.attraction, '#E59A3E')}
+            ${renderStatBar('投入度 Investment', p.stats.investment, '#5B8DEF')}
+          </div>
+          <p class="text-[11px] text-muted pt-1 border-t border-[var(--border-soft)]">${stage.guard}</p>
+        </div>
+        <div class="subtle-surface rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between"><span class="text-xs font-bold">我的情绪能量</span><span class="text-xs font-semibold ${parseFloat(report.avgEnergy) >= 0 ? 'text-[#4A9E7D]' : 'text-[#D9534F]'}">均分 ${parseFloat(report.avgEnergy) >= 0 ? '+' : ''}${report.avgEnergy}</span></div>
+          <p class="text-[11px] text-muted leading-relaxed">${escapeHtml(report.verdict)}</p>
+        </div>
+        <div class="subtle-surface rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between"><span class="text-xs font-bold">待触发伏笔 (${pendingHooks.length})</span><button data-jump-tab="memory" class="text-[11px] coral-text hover:underline">管理</button></div>
+          ${pendingHooks.length ? pendingHooks.slice(0, 2).map(h => `<div class="text-xs p-2.5 rounded-xl card-surface">${escapeHtml(h.content)}</div>`).join('') : '<div class="text-xs text-muted">暂无待触发伏笔</div>'}
+        </div>
+        ${nextOcc ? `<div class="subtle-surface rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:opacity-90" data-jump-tab="occasions"><div><div class="text-[11px] text-muted">最近节点</div><div class="text-xs font-bold mt-0.5">${escapeHtml(nextOcc.name)}</div></div><div class="text-right"><div class="text-lg font-bold coral-text leading-none">${daysUntilMonthDay(nextOcc.date)}</div><div class="text-[10px] text-muted mt-0.5">天后</div></div></div>` : ''}
+        <div class="subtle-surface rounded-2xl p-4 space-y-2">
+          <div class="text-xs font-bold">喜好与雷区速查</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${p.likes.slice(0, 4).map(l => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-[#4A9E7D]/12 text-[#4A9E7D]">✓ ${escapeHtml(l.content)}</span>`).join('')}
+            ${p.dislikes.slice(0, 3).map(d => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-[#D9534F]/12 text-[#D9534F]">✕ ${escapeHtml(d.content)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('right-hud-content').innerHTML = html;
+      document.getElementById('mobile-hud-body').innerHTML = html;
+    }
+
+    function renderMainView() {
+      const container = document.getElementById('main-view');
+      const p = getActivePerson();
+      if (compassChart) { compassChart.destroy(); compassChart = null; }
+      if (state.activeTab === 'wingman') container.innerHTML = renderWingmanView(p);
+      else if (state.activeTab === 'topics') container.innerHTML = renderTopicRadarView(p);
+      else if (state.activeTab === 'date') container.innerHTML = renderDateView(p);
+      else if (state.activeTab === 'chronicle') container.innerHTML = renderChronicleView(p);
+      else if (state.activeTab === 'memory') container.innerHTML = renderMemoryView(p);
+      else if (state.activeTab === 'occasions') container.innerHTML = renderOccasionsView(p);
+      else if (state.activeTab === 'compass') {
+        container.innerHTML = renderCompassView(p);
+        setTimeout(() => mountCompassChart(p), 30);
+      }
+    }
+
+    // =========================================================================
+    // View 1: Real-Life Wingman (Screenshot Vision/OCR + Guided Replies + Pre-Send Sandbox)
+    // =========================================================================
+    function renderWingmanView(person) {
+      const isReply = state.wingmanSubMode === 'reply';
+      const history = person.wingmanHistory || [];
+      const sb = person.sandboxResult;
+      const visionReady = hasLiveLLM() && state.settings.api.supportsVision;
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold tracking-tight">实战聊天主战场</h1>
+              <p class="text-xs text-muted mt-1">支持直接粘贴微信截图（多模态直读 / 本地 OCR 兜底）· 引导式提问与下一步推进</p>
+            </div>
+            <div class="inline-flex p-1 rounded-2xl subtle-surface">
+              <button data-wingman-sub="reply" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${isReply ? 'card-surface coral-text shadow-sm' : 'text-muted'}">回她消息 (看图/文字)</button>
+              <button data-wingman-sub="sandbox" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${!isReply ? 'card-surface coral-text shadow-sm' : 'text-muted'}">发前试水把关</button>
+            </div>
+          </div>
+
+          ${isReply ? `
+            <div class="card-surface rounded-3xl p-5 space-y-4">
+              <!-- Screenshot Upload & Ctrl+V Zone -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <label class="px-3 py-1.5 rounded-xl coral-soft-bg coral-text text-xs font-semibold cursor-pointer hover:opacity-90 flex items-center gap-1.5">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> 上传微信截图 (或直接 Ctrl+V)
+                    <input id="input-chat-screenshot" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <span class="text-[11px] text-muted">${visionReady ? '多模态直读就绪' : '纯前端 Tesseract.js OCR 兜底'}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button data-sample-msg="今天加班好累啊，刚刚下班吹着冷风回家" class="text-[11px] px-2.5 py-1 rounded-full subtle-surface hover:opacity-80">示例：加班累</button>
+                  <button data-sample-msg="周末我可能还得处理点事，还不太确定呢，到时再看吧" class="text-[11px] px-2.5 py-1 rounded-full subtle-surface hover:opacity-80">示例：邀约模糊</button>
+                </div>
+              </div>
+
+              <!-- Screenshot Preview & OCR Controls -->
+              ${pendingScreenshotBase64 ? `
+                <div class="subtle-surface rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-3 animate-in">
+                  <img src="${pendingScreenshotBase64}" alt="聊天截图预览" class="w-20 h-24 object-cover rounded-xl border border-[var(--border-soft)] shrink-0" />
+                  <div class="flex-1 space-y-2">
+                    <div class="text-xs font-semibold">已载入聊天截图（分析后自动释放原图，不占存储）</div>
+                    <div class="flex flex-wrap gap-2">
+                      <button id="btn-run-ocr" type="button" class="px-3 py-1.5 rounded-xl card-surface text-xs font-medium hover:opacity-85 flex items-center gap-1.5">
+                        <i data-lucide="scan-text" class="w-3.5 h-3.5 coral-text"></i> 本地 OCR 提取文字校对
+                      </button>
+                      <button id="btn-clear-screenshot" type="button" class="px-3 py-1.5 rounded-xl text-xs text-muted hover:text-[#D9534F]">移除截图</button>
+                    </div>
+                    <div id="ocr-status-banner" class="hidden text-[11px] coral-text font-medium"></div>
+                  </div>
+                </div>
+              ` : '<div id="ocr-status-banner" class="hidden text-[11px] coral-text font-medium"></div>'}
+
+              <textarea id="wingman-input" rows="3" placeholder="粘贴她发来的消息，或上传截图后直接分析（若用本地 OCR，提取的文字会自动填在这里方便你 1 秒校对）..." class="w-full px-4 py-3 rounded-2xl subtle-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/30"></textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-muted">自动检索记忆：${person.likes.length}条喜好 · ${person.dislikes.length}条雷区 · ${person.hooks.filter(h=>h.status==='pending').length}个伏笔</span>
+                <button id="btn-analyze-msg" class="px-5 py-2.5 rounded-xl coral-bg text-white text-sm font-medium hover:opacity-95 flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> 分析并生成引导式回复
+                </button>
+              </div>
+            </div>
+
+            <!-- Analysis Cards -->
+            <div class="space-y-4">
+              ${history.length === 0 ? `
+                <div class="card-surface rounded-3xl p-8 text-center space-y-2">
+                  <div class="text-2xl">📸</div>
+                  <div class="text-sm font-semibold">直接 Ctrl+V 粘贴微信截图，或输入对话开始分析</div>
+                  <p class="text-xs text-muted max-w-md mx-auto">每条建议均附带「引导式提问钩子」与「下一步推进路径」，帮你自然把天聊下去，还能一键把她新提到的喜好沉淀到记忆库。</p>
+                </div>
+              ` : history.slice().reverse().map((item, rIdx) => `
+                <div class="card-surface rounded-3xl p-5 space-y-4 animate-in">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="subtle-surface rounded-2xl px-3.5 py-2 text-sm font-medium">「${escapeHtml(item.extractedDialogue || item.herMessage)}」</div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full subtle-surface text-muted shrink-0">${item.source === 'live-vision' ? '多模态视觉AI' : (item.source === 'live-text' ? '实时大模型' : '本地心理学引擎')}</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-2xl coral-soft-bg space-y-1">
+                      <div class="text-xs font-bold coral-text">${escapeHtml(item.bidType)}</div>
+                      <p class="text-xs leading-relaxed">${escapeHtml(item.subtext)}</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl subtle-surface space-y-1">
+                      <div class="text-xs font-bold text-[#5B8DEF]">聊天气候与节奏建议</div>
+                      <p class="text-xs text-muted leading-relaxed">${escapeHtml(item.rhythmAdvice)}</p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    ${item.suggestions.map((sg, sIdx) => `
+                      <div class="subtle-surface rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
+                        <div class="space-y-2">
+                          <span class="text-xs font-bold ${sIdx === 0 ? 'text-[#E59A3E]' : (sIdx === 1 ? 'text-[#4A9E7D]' : 'coral-text')}">${escapeHtml(sg.style)}</span>
+                          <p class="text-sm leading-relaxed font-medium">${escapeHtml(sg.text)}</p>
+                          <div class="text-[11px] p-2 rounded-xl card-surface space-y-1">
+                            <div><strong class="text-[#5B8DEF]">引导钩子：</strong>${escapeHtml(sg.guidedHook || sg.why || '')}</div>
+                            ${sg.nextStep ? `<div><strong class="text-[#4A9E7D]">下一步推进：</strong>${escapeHtml(sg.nextStep)}</div>` : ''}
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 pt-2 border-t border-[var(--border-soft)]">
+                          <button data-copy-text="${escapeHtml(sg.text)}" class="flex-1 py-1.5 rounded-lg card-surface text-[11px] font-medium hover:opacity-80">复制回复</button>
+                          <button data-adopt-delta="${item.delta.comfort},${item.delta.attraction},${item.delta.investment}" class="py-1.5 px-2.5 rounded-lg coral-soft-bg coral-text text-[11px] font-medium hover:opacity-85">采纳 +值</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <!-- Quick Save Discovered Memory -->
+                  ${item.newMemoryCandidates && item.newMemoryCandidates.length ? `
+                    <div class="subtle-surface rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-medium text-muted">🧠 聊天中发现新线索，一键顺手存记忆：</span>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${item.newMemoryCandidates.map(mc => `
+                          <button data-quick-save-mem="${escapeHtml(mc)}" class="px-2.5 py-1 rounded-xl card-surface text-xs hover:border-[#E86A7A] flex items-center gap-1">
+                            <span class="coral-text">+</span> ${escapeHtml(mc)}
+                          </button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="text-xs px-3.5 py-2.5 rounded-xl bg-[#D9534F]/10 text-[#D9534F] flex items-start gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <span>${escapeHtml(item.warning)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <!-- Pre-Send Sandbox Check -->
+            <div class="card-surface rounded-3xl p-5 space-y-4">
+              <div>
+                <h2 class="text-sm font-bold">发前试水把关（基于「${escapeHtml(person.nickname)}」真实档案）</h2>
+                <p class="text-xs text-muted mt-0.5">输入你心里已经想好的一句话，发送前先测测会不会太舔、太冷或踩雷</p>
+              </div>
+              <textarea id="sandbox-input" rows="3" placeholder="输入你准备发给她的草稿，例如：你周末到底有没有空呀？怎么老是不确定..." class="w-full px-4 py-3 rounded-2xl subtle-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/30"></textarea>
+              <div class="flex justify-end">
+                <button id="btn-run-sandbox" class="px-5 py-2.5 rounded-xl coral-bg text-white text-sm font-medium hover:opacity-95 flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i> 帮我把关并精修
+                </button>
+              </div>
+
+              ${sb ? `
+                <div class="pt-4 border-t border-[var(--border-soft)] space-y-4 animate-in">
+                  <div class="flex items-center justify-between p-4 rounded-2xl subtle-surface">
+                    <div>
+                      <div class="text-xs text-muted">松弛感与推进综合评分</div>
+                      <div class="text-base font-bold mt-0.5">${escapeHtml(sb.verdict)}</div>
+                    </div>
+                    <div class="text-3xl font-bold ${sb.score >= 80 ? 'text-[#4A9E7D]' : (sb.score >= 65 ? 'text-[#E59A3E]' : 'text-[#D9534F]')}">${sb.score}</div>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3.5 rounded-2xl coral-soft-bg space-y-1">
+                      <div class="font-bold coral-text">她读到后的可能视角</div>
+                      <p class="leading-relaxed">${escapeHtml(sb.herPerspective)}</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl subtle-surface space-y-1">
+                      <div class="font-bold">诊断细节</div>
+                      <ul class="space-y-1 text-muted">${sb.issues.map(i => `<li>• ${escapeHtml(i)}</li>`).join('')}</ul>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${sb.polished.map(pl => `
+                      <div class="subtle-surface rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs font-bold coral-text">${escapeHtml(pl.label)}</span>
+                          <button data-copy-text="${escapeHtml(pl.text)}" class="px-2.5 py-1 rounded-lg card-surface text-[11px] font-medium">复制</button>
+                        </div>
+                        <p class="text-sm leading-relaxed">${escapeHtml(pl.text)}</p>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 2: Three-Source Topic Radar (Memory + Hot Trends Filter + Curated Depth Library)
+    // =========================================================================
+    function renderTopicRadarView(person) {
+      const results = person.topicRadarResults || [];
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">三源融合话题雷达</h1>
+            <p class="text-xs text-muted mt-1">专治“隔两天不知道怎么自然找她聊天”：记忆延续 + 热点兴趣过滤 + 深度分级话题库</p>
+          </div>
+
+          <div class="card-surface rounded-3xl p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input id="custom-trend-input" type="text" placeholder="可选：随手贴一条你刚刷到的热搜 / 新闻 / 小红书标题，AI 帮你改造成自然开场白..." class="flex-1 px-4 py-2.5 rounded-xl subtle-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#E86A7A]/30" />
+              <button id="btn-run-topic-radar" class="px-5 py-2.5 rounded-xl coral-bg text-white text-sm font-medium hover:opacity-95 shrink-0 flex items-center justify-center gap-2">
+                <i data-lucide="radar" class="w-4 h-4"></i> 扫描生成 3 路开场话题
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] text-muted">
+              <span>当前过滤兴趣锚点：</span>
+              ${person.likes.map(l => `<span class="px-2 py-0.5 rounded-full subtle-surface">${escapeHtml(l.content)}</span>`).join('') || '<span>暂无，请先在记忆档案添加</span>'}
+            </div>
+          </div>
+
+          ${results.length ? `
+            <div class="space-y-3 animate-in">
+              ${results.map(item => `
+                <div class="card-surface rounded-3xl p-5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs px-2.5 py-0.5 rounded-full coral-soft-bg coral-text font-bold">${escapeHtml(item.source)}</span>
+                      <span class="text-xs text-muted">${escapeHtml(item.badge || '')}</span>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button data-copy-text="${escapeHtml(item.opener)}" class="px-3 py-1 rounded-lg subtle-surface text-xs font-medium hover:opacity-80">复制开场白</button>
+                      ${item.topicId ? `<button data-mark-topic-used="${item.topicId}" class="px-3 py-1 rounded-lg card-surface text-xs text-muted hover:text-[#4A9E7D]">标记已聊防重复</button>` : ''}
+                    </div>
+                  </div>
+                  <p class="text-sm font-medium leading-relaxed">${escapeHtml(item.opener)}</p>
+                  <div class="subtle-surface rounded-2xl p-3 text-xs space-y-1">
+                    <div><strong class="text-[#5B8DEF]">引导式追问：</strong>${escapeHtml(item.guidedQuestion)}</div>
+                    <div class="text-muted"><strong>为什么有效：</strong>${escapeHtml(item.why)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="card-surface rounded-3xl p-8 text-center space-y-2">
+              <div class="text-2xl">🧭</div>
+              <div class="text-sm font-semibold">点击上方按钮，一键生成三条零尬聊的自然开场话题</div>
+              <p class="text-xs text-muted max-w-md mx-auto">系统会同时交叉检索她的历史伏笔、按她喜好过滤的每日热点，以及匹配当前 Stage ${person.stage} 的开源分级话题库。</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 3: Date Studio + Real-Life Quests
+    // =========================================================================
+    function renderDateView(person) {
+      const dp = person.datePlan;
+      const sub = state.dateSubTab;
+      const quests = person.quests || [];
+
+      return `
+        <div class="space-y-5">
+          <!-- Real-Life Quests Card -->
+          <div class="card-surface rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4 text-[#E59A3E]"></i> 现实推进任务板（Real-Life Quests）</h2>
+                <p class="text-[11px] text-muted mt-0.5">把记忆伏笔转化为低压力现实行动，完成后去归档打卡即可真实推进进度</p>
+              </div>
+              <button id="btn-add-quest-from-hook" class="text-xs coral-text font-medium hover:underline">+ 从伏笔生成任务</button>
+            </div>
+            <div class="space-y-2">
+              ${quests.map(q => `
+                <div class="subtle-surface rounded-2xl p-3 flex items-center justify-between gap-3 ${q.done ? 'opacity-55' : ''}">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full ${q.type === '主线' ? 'coral-bg text-white' : 'card-surface text-muted'} font-semibold shrink-0">${escapeHtml(q.type)}</span>
+                    <span class="text-xs font-medium ${q.done ? 'line-through' : ''}">${escapeHtml(q.title)}</span>
+                  </div>
+                  <button data-toggle-quest="${q.id}" class="px-3 py-1 rounded-lg card-surface text-[11px] font-medium shrink-0">
+                    ${q.done ? '已完成 ✓' : '完成打卡'}
+                  </button>
+                </div>
+              `).join('') || '<div class="text-xs text-muted">暂无进行中的任务</div>'}
+            </div>
+          </div>
+
+          <!-- Date Studio -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-lg font-bold tracking-tight">线下约会全流程策划</h1>
+            <div class="inline-flex p-1 rounded-2xl subtle-surface">
+              <button data-date-sub="pre" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'pre' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">约前动线</button>
+              <button data-date-sub="during" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'during' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">约中口袋卡</button>
+              <button data-date-sub="post" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'post' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">约后 24h</button>
+            </div>
+          </div>
+
+          ${sub === 'pre' ? `
+            <div class="card-surface rounded-3xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-soft)]">
+                <div>
+                  <div class="text-sm font-bold">${escapeHtml(dp.title)}</div>
+                  <div class="text-xs text-muted mt-0.5">已规避雷区：${escapeHtml(person.dislikes.map(d => d.content).join('、') || '无')}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="date-budget-select" class="px-3 py-1.5 rounded-xl subtle-surface text-xs font-medium">
+                    <option value="light" ${dp.budgetLevel === 'light' ? 'selected' : ''}>轻预算松弛感</option>
+                    <option value="medium" ${dp.budgetLevel === 'medium' ? 'selected' : ''}>舒适质感</option>
+                    <option value="special" ${dp.budgetLevel === 'special' ? 'selected' : ''}>高仪式感</option>
+                  </select>
+                  <button id="btn-regen-date" class="px-3.5 py-1.5 rounded-xl coral-bg text-white text-xs font-medium hover:opacity-95 flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> AI 重排方案
+                  </button>
+                </div>
+              </div>
+              <div class="space-y-3">
+                ${dp.timeline.map((step, i) => {
+                  const useB = Boolean(dp.activePlanB && dp.activePlanB[i]);
+                  return `
+                    <div class="subtle-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="flex items-start gap-3">
+                        <div class="px-2.5 py-1 rounded-xl card-surface text-xs font-bold coral-text shrink-0">${escapeHtml(step.time)}</div>
+                        <div>
+                          <div class="text-sm font-bold">${escapeHtml(useB ? 'Plan B 备选方案' : step.activity)}</div>
+                          <p class="text-xs text-muted mt-1 leading-relaxed">${escapeHtml(useB ? step.planB : step.place)}</p>
+                        </div>
+                      </div>
+                      <button data-toggle-planb="${i}" class="px-3 py-1.5 rounded-xl card-surface text-xs font-medium hover:opacity-85 shrink-0">
+                        ${useB ? '切回主线' : '切换 Plan B (雨天/排队)'}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${sub === 'during' ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${dp.pocketTopics.map(pt => `
+                <div class="card-surface rounded-3xl p-5 flex flex-col justify-between gap-3 ${pt.used ? 'opacity-55' : ''}">
+                  <div class="space-y-2">
+                    <div class="text-base font-semibold leading-snug">${escapeHtml(pt.topic)}</div>
+                    <div class="text-xs text-muted">💡 ${escapeHtml(pt.reason)}</div>
+                  </div>
+                  <div class="flex justify-between items-center pt-2 border-t border-[var(--border-soft)]">
+                    <span class="text-[11px] ${pt.used ? 'text-[#4A9E7D] font-medium' : 'text-muted'}">${pt.used ? '✓ 已聊过' : '待展开'}</span>
+                    <button data-toggle-topic="${pt.id}" class="px-3 py-1 rounded-lg subtle-surface text-xs font-medium">${pt.used ? '取消' : '标记已聊'}</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${sub === 'post' ? `
+            <div class="space-y-3">
+              ${dp.followUp24h.map(f => `
+                <div class="card-surface rounded-3xl p-5 space-y-2">
+                  <div class="flex items-center justify-between"><span class="text-xs font-bold coral-text">${escapeHtml(f.timing)}</span><button data-copy-text="${escapeHtml(f.text)}" class="px-3 py-1 rounded-lg subtle-surface text-xs font-medium">一键复制</button></div>
+                  <p class="text-sm leading-relaxed">${escapeHtml(f.text)}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 4: Love Chronicle & Digital Memorial
+    // =========================================================================
+    function renderChronicleView(person) {
+      const days = daysBetween(person.metDate);
+      const diningCount = person.chronicle.filter(e => e.type === 'dining').length;
+      const meetCount = person.chronicle.filter(e => ['dining', 'date', 'travel'].includes(e.type)).length;
+      const sub = state.chronicleSubTab;
+
+      return `
+        <div class="space-y-5">
+          <div class="card-surface rounded-3xl p-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="text-xs font-medium coral-text tracking-wider uppercase">Love Chronicle · 恋爱编年史</div>
+                <h1 class="font-serif-editorial text-2xl font-bold mt-1">与 ${escapeHtml(person.nickname)} 的时光记录</h1>
+                <p class="text-xs text-muted mt-1">始于 ${escapeHtml(person.metDate)} · 每一顿饭、每一次心跳与共同记忆</p>
+              </div>
+              <button id="btn-open-pure-mode" class="px-4 py-2 rounded-xl coral-soft-bg coral-text text-xs font-semibold hover:opacity-90 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 纯净纪念模式
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+              <div class="subtle-surface rounded-2xl p-3 text-center"><div class="text-xl font-bold coral-text">${days}</div><div class="text-[11px] text-muted mt-0.5">相识天数</div></div>
+              <div class="subtle-surface rounded-2xl p-3 text-center"><div class="text-xl font-bold">${diningCount}</div><div class="text-[11px] text-muted mt-0.5">一起吃过的饭</div></div>
+              <div class="subtle-surface rounded-2xl p-3 text-center"><div class="text-xl font-bold">${meetCount}</div><div class="text-[11px] text-muted mt-0.5">线下见面次数</div></div>
+              <div class="subtle-surface rounded-2xl p-3 text-center"><div class="text-xl font-bold">${person.insideJokes.length}</div><div class="text-[11px] text-muted mt-0.5">专属梗数量</div></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex p-1 rounded-2xl subtle-surface">
+              <button data-chronicle-sub="timeline" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'timeline' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">双视角时间轴</button>
+              <button data-chronicle-sub="footprints" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'footprints' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">足迹与餐厅</button>
+              <button data-chronicle-sub="jokes" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'jokes' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">专属梗词典</button>
+              <button data-chronicle-sub="monthly" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${sub === 'monthly' ? 'card-surface coral-text shadow-sm' : 'text-muted'}">AI 月度复盘</button>
+            </div>
+            <button id="btn-chronicle-add" class="px-3.5 py-2 rounded-xl coral-bg text-white text-xs font-medium">+ 30秒记经历</button>
+          </div>
+
+          ${sub === 'timeline' ? `
+            <div class="space-y-4">
+              ${person.chronicle.slice().reverse().map(ev => {
+                const em = ENERGY_META[String(ev.selfEnergyDelta)] || ENERGY_META['0'];
+                return `
+                  <div class="card-surface rounded-3xl p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs px-2.5 py-0.5 rounded-full coral-soft-bg coral-text font-semibold">${escapeHtml(EVENT_TYPE_LABELS[ev.type] || '记录')}</span>
+                        <span class="text-sm font-bold">${escapeHtml(ev.title)}</span>
+                      </div>
+                      <div class="text-xs text-muted">${escapeHtml(ev.date)} ${ev.location ? '· ' + escapeHtml(ev.location) : ''}</div>
+                    </div>
+                    <p class="text-sm leading-relaxed">${escapeHtml(ev.summary)}</p>
+                    <div class="subtle-surface rounded-2xl p-3.5 text-xs space-y-1">
+                      <div class="flex items-center justify-between"><span class="font-semibold">我的真实感受</span><span style="color:${em.color}">${em.emoji} ${em.label} · 氛围 ${'★'.repeat(ev.atmosphereScore)}</span></div>
+                      <p class="text-muted italic font-serif-editorial">“${escapeHtml(ev.myFeeling)}”</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          ${sub === 'footprints' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${person.chronicle.filter(e => e.location && e.location !== '线上微信').map(e => `
+                <div class="card-surface rounded-2xl p-4 flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-xl coral-soft-bg coral-text flex items-center justify-center shrink-0"><i data-lucide="map-pin" class="w-4 h-4"></i></div>
+                  <div>
+                    <div class="text-sm font-bold">${escapeHtml(e.location)}</div>
+                    <div class="text-xs text-muted mt-0.5">${escapeHtml(e.title)} · ${escapeHtml(e.date)}</div>
+                    <div class="text-xs mt-1">氛围：${'★'.repeat(e.atmosphereScore)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${sub === 'jokes' ? `
+            <div class="space-y-4">
+              <div class="card-surface rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="new-joke-phrase" type="text" placeholder="新专属梗/暗号" class="px-3 py-2 rounded-xl subtle-surface text-xs focus:outline-none" />
+                <input id="new-joke-story" type="text" placeholder="背后的小故事..." class="px-3 py-2 rounded-xl subtle-surface text-xs focus:outline-none" />
+                <button id="btn-add-joke" class="px-4 py-2 rounded-xl coral-bg text-white text-xs font-medium">收录进词典</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${person.insideJokes.map(j => `
+                  <div class="card-surface rounded-2xl p-4 space-y-1.5">
+                    <div class="flex items-center justify-between"><span class="text-sm font-bold coral-text">${escapeHtml(j.phrase)}</span><span class="text-[11px] text-muted">${escapeHtml(j.date)}</span></div>
+                    <p class="text-xs text-muted leading-relaxed">${escapeHtml(j.story)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${sub === 'monthly' ? `
+            <div class="card-surface rounded-3xl p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-semibold coral-text uppercase tracking-wider">AI Monthly Relationship Recap</div>
+                <button id="btn-gen-monthly-recap" class="px-3.5 py-1.5 rounded-xl coral-bg text-white text-xs font-medium">生成深度月度复盘信</button>
+              </div>
+              <p class="text-sm leading-relaxed font-serif-editorial">${escapeHtml(person.monthlyReportText || '点击右上角按钮，让关系复盘 Agent 结合本月的所有经历、氛围曲线与你的情绪能量，为你写一封真诚有温度的月度复盘信。')}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 5: Memory Hub / View 6: Occasions / View 7: Compass
+    // =========================================================================
+    function renderFactColumn(title, bucket, list, badgeClass, placeholder) {
+      return `
+        <div class="card-surface rounded-3xl p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold">${title}</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${list.map(item => `<span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl ${badgeClass}">${escapeHtml(item.content)}<button data-del-fact="${bucket}:${item.id}" class="opacity-60 hover:opacity-100 ml-0.5">×</button></span>`).join('') || '<span class="text-xs text-muted">暂无</span>'}
+            </div>
+          </div>
+          <div class="flex gap-1.5 pt-2 border-t border-[var(--border-soft)]">
+            <input data-add-fact-input="${bucket}" type="text" placeholder="${placeholder}" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl subtle-surface text-xs focus:outline-none" />
+            <button data-add-fact-btn="${bucket}" class="px-2.5 py-1.5 rounded-xl subtle-surface text-xs font-semibold">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMemoryView(person) {
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">记忆档案与伏笔灵感池</h1>
+            <p class="text-xs text-muted mt-1">三层认知记忆中枢：军师回复、话题雷达、约会策划与送礼均自动检索此处</p>
+          </div>
+          <div class="card-surface rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs text-muted mb-1">当前关系阶段</label>
+              <select id="mem-stage-select" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm font-medium">
+                ${[1,2,3,4,5].map(s => `<option value="${s}" ${person.stage === s ? 'selected' : ''}>Stage ${s} · ${STAGE_META[s].name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">依恋倾向观察</label>
+              <select id="mem-attach-select" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm font-medium">
+                <option value="observing" ${person.attachmentHint === 'observing' ? 'selected' : ''}>持续观察中</option>
+                <option value="secure" ${person.attachmentHint === 'secure' ? 'selected' : ''}>偏安全型</option>
+                <option value="avoidant" ${person.attachmentHint === 'avoidant' ? 'selected' : ''}>偏慢热/回避</option>
+                <option value="anxious" ${person.attachmentHint === 'anxious' ? 'selected' : ''}>偏敏感/需确认</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">认识日期</label>
+              <input id="mem-metdate" type="date" value="${escapeHtml(person.metDate)}" class="w-full px-3 py-2 rounded-xl subtle-surface text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${renderFactColumn('她的喜好 (Likes)', 'likes', person.likes, 'bg-[#4A9E7D]/12 text-[#4A9E7D]', '如：喜欢抹茶拿铁')}
+            ${renderFactColumn('忌口与雷区 (Dislikes)', 'dislikes', person.dislikes, 'bg-[#D9534F]/12 text-[#D9534F]', '如：不吃香菜')}
+            ${renderFactColumn('愿望清单 (Wishlist)', 'wishlist', person.wishlist, 'bg-[#E59A3E]/12 text-[#E59A3E]', '如：想看莫奈展')}
+          </div>
+
+          <div class="card-surface rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">可转化邀约伏笔池（Memory Hooks）</h2>
+              <div class="flex gap-2 w-full sm:w-auto">
+                <input id="new-hook-input" type="text" placeholder="记录她随口提过的想去/想做的事..." class="flex-1 sm:w-72 px-3 py-1.5 rounded-xl subtle-surface text-xs focus:outline-none" />
+                <button id="btn-add-hook" class="px-3.5 py-1.5 rounded-xl coral-bg text-white text-xs font-medium shrink-0">添加伏笔</button>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${person.hooks.map(h => `
+                <div class="subtle-surface rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 ${h.status !== 'pending' ? 'opacity-55' : ''}">
+                  <div>
+                    <div class="text-sm font-medium ${h.status === 'used' ? 'line-through' : ''}">${escapeHtml(h.content)}</div>
+                    <div class="text-[11px] text-muted mt-0.5">状态：${h.status === 'pending' ? '待触发' : '已转化'}</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    ${h.status === 'pending' ? `<button data-hook-done="${h.id}" class="px-2.5 py-1 rounded-lg bg-[#4A9E7D]/15 text-[#4A9E7D] text-xs font-medium">标记已实现</button>` : ''}
+                    <button data-hook-del="${h.id}" class="px-2.5 py-1 rounded-lg card-surface text-xs text-muted hover:text-[#D9534F]">删除</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOccasionsView(person) {
+      const sorted = [...person.occasions].sort((a, b) => daysUntilMonthDay(a.date) - daysUntilMonthDay(b.date));
+      if (sorted.length && !sorted.find(o => o.name === selectedOccasionName)) selectedOccasionName = sorted[0].name;
+      const giftResult = generateGiftRecommendations(person, selectedOccasionName, selectedGiftTier);
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">节日提醒与记忆驱动送礼</h1>
+            <p class="text-xs text-muted mt-1">自动结合历史喜好、愿望清单与阶段低压力护栏，送礼自然不尴尬</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${sorted.map(o => {
+              const d = daysUntilMonthDay(o.date);
+              const active = o.name === selectedOccasionName;
+              return `<button data-select-occ="${escapeHtml(o.name)}" class="text-left p-4 rounded-2xl transition ${active ? 'card-surface ring-2 ring-[#E86A7A]' : 'subtle-surface hover:opacity-90'}"><div class="flex items-center justify-between"><span class="text-xs font-bold">${escapeHtml(o.name)}</span><span class="text-xs font-bold coral-text">${d === 0 ? '今天!' : d + '天后'}</span></div><div class="text-[11px] text-muted mt-1">日期：${escapeHtml(o.date)}</div></button>`;
+            }).join('')}
+          </div>
+          <div class="card-surface rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="new-occ-name" type="text" placeholder="新增纪念日名称" class="px-3 py-2 rounded-xl subtle-surface text-xs focus:outline-none" />
+            <input id="new-occ-date" type="text" placeholder="日期 MM-DD（如 11-24）" class="px-3 py-2 rounded-xl subtle-surface text-xs focus:outline-none" />
+            <button id="btn-add-occ" class="px-4 py-2 rounded-xl coral-bg text-white text-xs font-medium">添加到专属日历</button>
+          </div>
+          <div class="card-surface rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-soft)]">
+              <div>
+                <div class="text-sm font-bold">为「${escapeHtml(selectedOccasionName)}」定制的送礼方案</div>
+                <div class="text-xs mt-1 ${giftResult.lowPressure ? 'text-[#4A9E7D]' : 'text-muted'}">${giftResult.lowPressure ? '🛡️ 阶段低压力护栏已开启（Stage 1-2）' : `Stage ${person.stage} · 已关联 ${person.likes.length} 条喜好`}</div>
+              </div>
+              <div class="inline-flex p-1 rounded-xl subtle-surface text-xs">
+                <button data-gift-tier="light" class="px-2.5 py-1 rounded-lg ${selectedGiftTier === 'light' ? 'card-surface coral-text font-semibold' : 'text-muted'}">轻预算</button>
+                <button data-gift-tier="thoughtful" class="px-2.5 py-1 rounded-lg ${selectedGiftTier === 'thoughtful' ? 'card-surface coral-text font-semibold' : 'text-muted'}">走心档</button>
+                <button data-gift-tier="ceremony" class="px-2.5 py-1 rounded-lg ${selectedGiftTier === 'ceremony' ? 'card-surface coral-text font-semibold' : 'text-muted'}">仪式感</button>
+              </div>
+            </div>
+            <div class="space-y-3">
+              ${giftResult.items.map(g => `
+                <div class="subtle-surface rounded-2xl p-4 space-y-2">
+                  <div class="flex items-start justify-between gap-2"><div class="text-sm font-bold">${escapeHtml(g.name)}</div><button data-copy-text="${escapeHtml(g.script)}" class="px-2.5 py-1 rounded-lg card-surface text-[11px] font-medium shrink-0">复制话术</button></div>
+                  <p class="text-xs text-muted">🧠 ${escapeHtml(g.reason)}</p>
+                  <div class="text-xs p-2.5 rounded-xl card-surface">💬 “${escapeHtml(g.script)}”</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCompassView(person) {
+      const report = computeHealthReport(person);
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">双向能量与边界罗盘</h1>
+            <p class="text-xs text-muted mt-1">客观追踪互动温度与你的情绪能量，远离单向内耗</p>
+          </div>
+          <div class="card-surface rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between"><div class="text-sm font-bold">互动氛围 vs 自我情绪能量曲线</div><span class="text-xs text-muted">氛围 ${report.avgAtmos}/5 · 能量 ${parseFloat(report.avgEnergy) >= 0 ? '+' : ''}${report.avgEnergy}</span></div>
+            <div class="relative h-64 w-full"><canvas id="compass-chart"></canvas></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="card-surface rounded-3xl p-5 space-y-2.5">
+              <div class="text-sm font-bold text-[#4A9E7D]">绿旗信号（双向奔赴）</div>
+              <ul class="space-y-2 text-xs leading-relaxed">${report.greenFlags.map(f => `<li class="p-2.5 rounded-xl bg-[#4A9E7D]/10">✓ ${escapeHtml(f)}</li>`).join('')}</ul>
+            </div>
+            <div class="card-surface rounded-3xl p-5 space-y-2.5">
+              <div class="text-sm font-bold text-[#D9534F]">红旗与边界提醒</div>
+              <ul class="space-y-2 text-xs leading-relaxed">${report.redFlags.map(f => `<li class="p-2.5 rounded-xl bg-[#D9534F]/10">• ${escapeHtml(f)}</li>`).join('')}</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function mountCompassChart(person) {
+      const ctx = document.getElementById('compass-chart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      const events = person.chronicle || [];
+      compassChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: events.length ? events.map(e => e.date.slice(5)) : ['暂无'],
+          datasets: [
+            { label: '互动氛围 (1-5)', data: events.length ? events.map(e => e.atmosphereScore) : [3], borderColor: '#E86A7A', backgroundColor: 'rgba(232,106,122,0.12)', fill: true, tension: 0.35, pointRadius: 4 },
+            { label: '我的情绪能量 (1内耗→5满电)', data: events.length ? events.map(e => e.selfEnergyDelta + 3) : [3], borderColor: '#4A9E7D', fill: false, tension: 0.35, borderDash: [5, 4], pointRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      });
+    }
+
+    // Pure Memorial Export
+    function buildPureMemorialHtml(person) {
+      const days = daysBetween(person.metDate);
+      const diningCount = person.chronicle.filter(e => e.type === 'dining').length;
+      return `
+        <div class="text-center space-y-3 mb-10">
+          <div class="text-xs tracking-[0.2em] uppercase text-[#E86A7A] font-semibold">Our Love Chronicle</div>
+          <h1 class="font-serif-editorial text-3xl font-bold">与 ${escapeHtml(person.nickname.replace('（演示档案）', ''))} 的时光纪念册</h1>
+          <p class="text-sm text-[#7A6B63]">始于 ${escapeHtml(person.metDate)} · 已相识 ${days} 天 · 一起吃过 ${diningCount} 顿饭</p>
+        </div>
+        <div class="space-y-6">
+          ${person.chronicle.map(e => `
+            <article class="bg-white rounded-3xl p-6 border border-[#EAE0D5] space-y-3">
+              <div class="flex items-center justify-between text-xs text-[#8C7B72]"><span>${escapeHtml(e.date)} ${e.location ? '· ' + escapeHtml(e.location) : ''}</span><span class="text-[#E86A7A]">${escapeHtml(EVENT_TYPE_LABELS[e.type] || '回忆')}</span></div>
+              <h2 class="font-serif-editorial text-lg font-bold">${escapeHtml(e.title)}</h2>
+              <p class="text-sm leading-relaxed text-[#4A413D]">${escapeHtml(e.summary)}</p>
+              <blockquote class="border-l-2 border-[#E86A7A] pl-4 py-1 text-sm italic font-serif-editorial text-[#6B5A53]">“${escapeHtml(e.myFeeling)}”</blockquote>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function exportPureMemorialFile(person) {
+      const inner = buildPureMemorialHtml(person);
+      const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我们的时光纪念册</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script><style>body{background:#FAF7F2;color:#2B2523;font-family:"PingFang SC",system-ui,sans-serif}.font-serif-editorial{font-family:"Noto Serif SC","Songti SC",Georgia,serif}</style></head><body class="py-12 px-5"><main class="max-w-3xl mx-auto">${inner}</main></body></html>`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([doc], { type: 'text/html;charset=utf-8' }));
+      a.download = `love_chronicle_${todayISO()}.html`;
+      a.click();
+      showToast('已导出纯净版 HTML 纪念册', 'success');
+    }
+
+    // =========================================================================
+    // Modals, Settings Tabs & Global Event Listeners (including Ctrl+V Screenshot!)
+    // =========================================================================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); window.lucide && lucide.createIcons(); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function toggleBossMask() { document.getElementById('boss-mask').classList.toggle('hidden'); }
+
+    function renderSettingsTabUI() {
+      const cur = state.settingsTab || 'model';
+      ['model', 'prompts', 'storage'].forEach(k => {
+        document.getElementById('set-panel-' + k).classList.toggle('hidden', k !== cur);
+      });
+      document.querySelectorAll('.set-tab-btn').forEach(btn => {
+        const a = btn.dataset.setTab === cur;
+        btn.className = `set-tab-btn px-3.5 py-1.5 rounded-xl font-semibold ${a ? 'card-surface coral-text shadow-sm' : 'text-muted'}`;
+      });
+    }
+
+    function openSettingsModal() {
+      const s = state.settings;
+      document.getElementById('set-api-url').value = s.api.url || '';
+      document.getElementById('set-api-model').value = s.api.model || '';
+      document.getElementById('set-api-key').value = s.api.key || '';
+      document.getElementById('set-api-vision').checked = s.api.supportsVision !== false;
+      document.getElementById('set-voice-tone').value = s.voiceProfile.tone;
+      document.getElementById('set-voice-len').value = s.voiceProfile.messageLength;
+      document.getElementById('set-voice-emoji').value = s.voiceProfile.emojiHabit;
+      document.getElementById('prompt-wingman').value = s.prompts.wingman;
+      document.getElementById('prompt-topics').value = s.prompts.topics;
+      document.getElementById('prompt-archivist').value = s.prompts.archivist;
+      document.getElementById('prompt-planner').value = s.prompts.planner;
+      document.getElementById('prompt-compass').value = s.prompts.compass;
+      document.getElementById('set-supa-url').value = (s.supabase && s.supabase.url) || '';
+      document.getElementById('set-supa-key').value = (s.supabase && s.supabase.key) || '';
+      document.getElementById('storage-engine-label').textContent = StorageAdapter.engine;
+      document.getElementById('set-lock-pin').value = '';
+      document.getElementById('set-lock-pin-confirm').value = '';
+      syncLockUI();
+      renderSettingsTabUI();
+      openModal('modal-settings');
+    }
+
+    function openArchivistModal() {
+      archivistDraft = null;
+      document.getElementById('arch-date').value = todayISO();
+      document.getElementById('arch-location').value = '';
+      document.getElementById('arch-raw-text').value = '';
+      document.getElementById('arch-preview-box').classList.add('hidden');
+      selectedArchEnergy = 1;
+      updateArchEnergyUI();
+      openModal('modal-archivist');
+    }
+
+    function updateArchEnergyUI() {
+      document.querySelectorAll('.energy-opt').forEach(btn => {
+        const active = parseInt(btn.dataset.energy, 10) === selectedArchEnergy;
+        btn.className = `energy-opt py-2 px-1 rounded-xl text-xs text-center transition ${active ? 'coral-bg text-white font-semibold' : 'subtle-surface hover:opacity-80'}`;
+      });
+    }
+
+    function loadScreenshotFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        pendingScreenshotBase64 = ev.target.result;
+        renderMainView();
+        window.lucide && lucide.createIcons();
+        showToast('截图已载入！可直接分析或点击本地 OCR 提取文字', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Global Ctrl+V Screenshot Paste Support!
+    document.addEventListener('paste', (e) => {
+      if (state.activeTab !== 'wingman' || state.wingmanSubMode !== 'reply') return;
+      const items = (e.clipboardData || window.clipboardData)?.items || [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          loadScreenshotFile(items[i].getAsFile());
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const now = Date.now();
+        if (now - lastEscTime < 450) { toggleBossMask(); lastEscTime = 0; }
+        else { lastEscTime = now; }
+      }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const t = e.target.closest('button, [data-jump-tab]');
+      if (!t) return;
+
+      if (t.dataset.tab) { state.activeTab = t.dataset.tab; saveState(); renderAll(); return; }
+      if (t.dataset.jumpTab) { state.activeTab = t.dataset.jumpTab; saveState(); renderAll(); return; }
+      if (t.dataset.closeModal) { closeModal(t.dataset.closeModal); return; }
+      if (t.dataset.wingmanSub) { state.wingmanSubMode = t.dataset.wingmanSub; saveState(); renderAll(); return; }
+      if (t.dataset.setTab) { state.settingsTab = t.dataset.setTab; renderSettingsTabUI(); return; }
+      if (t.dataset.sampleMsg) { const inp = document.getElementById('wingman-input'); if (inp) inp.value = t.dataset.sampleMsg; return; }
+      if (t.dataset.copyText) { copyText(t.dataset.copyText); return; }
+
+      // Clear Screenshot
+      if (t.id === 'btn-clear-screenshot') { pendingScreenshotBase64 = null; renderMainView(); window.lucide && lucide.createIcons(); return; }
+
+      // Browser Local OCR (Tesseract.js)
+      if (t.id === 'btn-run-ocr' && pendingScreenshotBase64) {
+        t.disabled = true;
+        try {
+          const extracted = await runBrowserOCR(pendingScreenshotBase64);
+          const inp = document.getElementById('wingman-input');
+          if (inp) inp.value = extracted || '（未识别到清晰文字，请手动补充几句）';
+          showToast('本地 OCR 识别完成，请 1 秒校对后点击分析', 'success');
+        } catch (err) {
+          ocrProgressText = '';
+          updateOcrStatusBanner();
+          showToast('本地 OCR 加载失败，请检查网络或直接输入对话文字', 'error');
+        }
+        t.disabled = false;
+        return;
+      }
+
+      // Wingman Analyze
+      if (t.id === 'btn-analyze-msg') {
+        const inp = document.getElementById('wingman-input');
+        const msg = inp ? inp.value.trim() : '';
+        if (!msg && !pendingScreenshotBase64) { showToast('请先粘贴微信截图或输入她的消息', 'warn'); return; }
+        t.disabled = true; t.textContent = '军师分析中...';
+        const p = getActivePerson();
+        const res = await runWingmanAgent(msg, pendingScreenshotBase64, p);
+        pendingScreenshotBase64 = null; // Privacy: release raw image immediately!
+        p.wingmanHistory = p.wingmanHistory || [];
+        p.wingmanHistory.push({ herMessage: msg || '微信截图对话', ...res, createdAt: Date.now() });
+        if (p.wingmanHistory.length > 10) p.wingmanHistory.shift();
+        saveState();
+        renderAll();
+        return;
+      }
+
+      // Quick Save Memory from Chat
+      if (t.dataset.quickSaveMem) {
+        const p = getActivePerson();
+        p.likes.push({ id: 'l_' + Date.now(), content: t.dataset.quickSaveMem, category: 'lifestyle', updatedAt: todayISO() });
+        saveState();
+        renderHUD();
+        showToast(`已顺手存入长期记忆：「${t.dataset.quickSaveMem}」`, 'success');
+        return;
+      }
+
+      // Adopt Delta
+      if (t.dataset.adoptDelta) {
+        const [c, a, inv] = t.dataset.adoptDelta.split(',').map(Number);
+        const p = getActivePerson();
+        p.stats.comfort = Math.min(100, Math.max(0, p.stats.comfort + c));
+        p.stats.attraction = Math.min(100, Math.max(0, p.stats.attraction + a));
+        p.stats.investment = Math.min(100, Math.max(0, p.stats.investment + inv));
+        saveState(); renderHUD();
+        showToast(`已采纳！舒适+${c} 吸引+${a} 投入+${inv}`, 'success');
+        return;
+      }
+
+      // Pre-Send Sandbox
+      if (t.id === 'btn-run-sandbox') {
+        const inp = document.getElementById('sandbox-input');
+        const txt = inp ? inp.value.trim() : '';
+        if (!txt) { showToast('请先输入你准备发给她的草稿', 'warn'); return; }
+        t.disabled = true; t.textContent = '把关中...';
+        const p = getActivePerson();
+        p.sandboxResult = await runPreSendSandbox(txt, p);
+        saveState(); renderAll();
+        return;
+      }
+
+      // Topic Radar
+      if (t.id === 'btn-run-topic-radar') {
+        t.disabled = true; t.textContent = '扫描三源话题中...';
+        const customTrend = (document.getElementById('custom-trend-input') || {}).value || '';
+        const p = getActivePerson();
+        const res = await runTopicRadarAgent(p, customTrend);
+        p.topicRadarResults = res.items;
+        saveState(); renderAll();
+        showToast('已生成 3 路自然开场话题！', 'success');
+        return;
+      }
+      if (t.dataset.markTopicUsed) {
+        const p = getActivePerson();
+        p.usedTopicIds = p.usedTopicIds || [];
+        if (!p.usedTopicIds.includes(t.dataset.markTopicUsed)) p.usedTopicIds.push(t.dataset.markTopicUsed);
+        saveState(); showToast('已标记聊过，下次自动跳过不重复', 'success');
+        return;
+      }
+
+      // Real-Life Quests & Date Studio
+      if (t.dataset.toggleQuest) {
+        const p = getActivePerson();
+        const q = (p.quests || []).find(x => x.id === t.dataset.toggleQuest);
+        if (q) {
+          q.done = !q.done;
+          if (q.done) { p.stats.comfort = Math.min(100, p.stats.comfort + 3); p.stats.attraction = Math.min(100, p.stats.attraction + 3); }
+          saveState(); renderAll();
+          if (q.done) showToast('现实任务打卡成功！三维进度已推进', 'success');
+        }
+        return;
+      }
+      if (t.id === 'btn-add-quest-from-hook') {
+        const p = getActivePerson();
+        const h = p.hooks.find(x => x.status === 'pending');
+        if (!h) { showToast('暂无待触发伏笔，先在记忆档案添加一个吧', 'warn'); return; }
+        p.quests = p.quests || [];
+        p.quests.unshift({ id: 'q_' + Date.now(), type: '支线', title: `自然推进伏笔：${h.content}`, done: false });
+        saveState(); renderAll(); showToast('已从记忆伏笔生成现实任务', 'success');
+        return;
+      }
+      if (t.dataset.dateSub) { state.dateSubTab = t.dataset.dateSub; saveState(); renderAll(); return; }
+      if (t.dataset.togglePlanb !== undefined) {
+        const p = getActivePerson();
+        p.datePlan.activePlanB = p.datePlan.activePlanB || {};
+        p.datePlan.activePlanB[t.dataset.togglePlanb] = !p.datePlan.activePlanB[t.dataset.togglePlanb];
+        saveState(); renderAll(); return;
+      }
+      if (t.id === 'btn-regen-date') {
+        t.disabled = true; t.textContent = '重排中...';
+        const b = document.getElementById('date-budget-select').value;
+        await runDateArchitectAgent(getActivePerson(), b);
+        renderAll(); showToast('已基于最新记忆重排约会方案', 'success'); return;
+      }
+      if (t.dataset.toggleTopic) {
+        const p = getActivePerson();
+        const pt = p.datePlan.pocketTopics.find(x => x.id === t.dataset.toggleTopic);
+        if (pt) { pt.used = !pt.used; saveState(); renderAll(); }
+        return;
+      }
+
+      // Chronicle & Pure Mode
+      if (t.dataset.chronicleSub) { state.chronicleSubTab = t.dataset.chronicleSub; saveState(); renderAll(); return; }
+      if (t.id === 'btn-open-pure-mode') {
+        document.getElementById('pure-memorial-content').innerHTML = buildPureMemorialHtml(getActivePerson());
+        document.getElementById('pure-memorial-overlay').classList.remove('hidden');
+        window.lucide && lucide.createIcons(); return;
+      }
+      if (t.id === 'btn-close-pure-mode') { document.getElementById('pure-memorial-overlay').classList.add('hidden'); return; }
+      if (t.id === 'btn-export-memorial-html') { exportPureMemorialFile(getActivePerson()); return; }
+      if (t.id === 'btn-add-joke') {
+        const phrase = document.getElementById('new-joke-phrase').value.trim();
+        const story = document.getElementById('new-joke-story').value.trim();
+        if (!phrase) { showToast('请输入专属梗名称', 'warn'); return; }
+        getActivePerson().insideJokes.unshift({ id: 'j_' + Date.now(), phrase, story: story || '默契瞬间', date: todayISO() });
+        saveState(); renderAll(); showToast('已收录进词典', 'success'); return;
+      }
+      if (t.id === 'btn-gen-monthly-recap') {
+        t.disabled = true; t.textContent = '撰写复盘信中...';
+        await runMonthlyRecapAgent(getActivePerson());
+        renderAll(); showToast('月度深度复盘已生成', 'success'); return;
+      }
+
+      // Memory Hub
+      if (t.dataset.addFactBtn) {
+        const b = t.dataset.addFactBtn;
+        const inp = document.querySelector(`[data-add-fact-input="${b}"]`);
+        const v = inp ? inp.value.trim() : '';
+        if (!v) return;
+        getActivePerson()[b].push({ id: 'f_' + Date.now(), content: v, category: 'lifestyle', updatedAt: todayISO() });
+        saveState(); renderAll(); showToast('已写入长期记忆', 'success'); return;
+      }
+      if (t.dataset.delFact) {
+        const [b, id] = t.dataset.delFact.split(':');
+        const p = getActivePerson();
+        p[b] = p[b].filter(x => x.id !== id);
+        saveState(); renderAll(); return;
+      }
+      if (t.id === 'btn-add-hook') {
+        const v = document.getElementById('new-hook-input').value.trim();
+        if (!v) return;
+        getActivePerson().hooks.unshift({ id: 'h_' + Date.now(), content: v, status: 'pending' });
+        saveState(); renderAll(); showToast('已加入伏笔池', 'success'); return;
+      }
+      if (t.dataset.hookDone) {
+        const h = getActivePerson().hooks.find(x => x.id === t.dataset.hookDone);
+        if (h) { h.status = 'used'; saveState(); renderAll(); } return;
+      }
+      if (t.dataset.hookDel) {
+        const p = getActivePerson(); p.hooks = p.hooks.filter(x => x.id !== t.dataset.hookDel);
+        saveState(); renderAll(); return;
+      }
+
+      // Occasions
+      if (t.dataset.selectOcc) { selectedOccasionName = t.dataset.selectOcc; renderAll(); return; }
+      if (t.dataset.giftTier) { selectedGiftTier = t.dataset.giftTier; renderAll(); return; }
+      if (t.id === 'btn-add-occ') {
+        const name = document.getElementById('new-occ-name').value.trim();
+        const date = document.getElementById('new-occ-date').value.trim();
+        if (!name || !/^\d{2}-\d{2}$/.test(date)) { showToast('请填写名称与 MM-DD 格式日期', 'warn'); return; }
+        getActivePerson().occasions.push({ id: 'o_' + Date.now(), name, date, isRecurring: true, advanceDays: 7 });
+        selectedOccasionName = name; saveState(); renderAll(); showToast('已添加纪念日', 'success'); return;
+      }
+
+      // Archivist Modal
+      if (t.id === 'btn-open-archivist' || t.id === 'btn-mobile-archivist' || t.id === 'btn-chronicle-add') { openArchivistModal(); return; }
+      if (t.classList.contains('energy-opt')) { selectedArchEnergy = parseInt(t.dataset.energy, 10); updateArchEnergyUI(); return; }
+      if (t.id === 'btn-arch-demo-fill') {
+        document.getElementById('arch-location').value = '静安寺日料小馆';
+        document.getElementById('arch-raw-text').value = '今天第三次一起吃饭，她很喜欢吃炙烤三文鱼和抹茶冰淇淋，但不太能吃辣；聊到她下个月想去听一场爵士乐现场，气氛特别轻松自然。我今天挺开心的，感觉两人越来越有默契了。';
+        return;
+      }
+      if (t.id === 'btn-run-archivist') {
+        const raw = document.getElementById('arch-raw-text').value.trim();
+        if (!raw) { showToast('请先写几句见面经过', 'warn'); return; }
+        t.disabled = true; t.textContent = '拆解中...';
+        archivistDraft = await runOfflineArchivistAgent(raw, document.getElementById('arch-type').value, document.getElementById('arch-date').value || todayISO(), document.getElementById('arch-location').value.trim(), selectedArchEnergy, getActivePerson());
+        t.disabled = false; t.innerHTML = '<i data-lucide="wand-2" class="w-4 h-4"></i> 归档 Agent 智能拆解';
+        document.getElementById('arch-preview-content').innerHTML = `
+          <div class="subtle-surface rounded-2xl p-4 space-y-2">
+            <div class="font-bold">${escapeHtml(archivistDraft.title)}</div>
+            <div class="text-xs text-muted">${escapeHtml(archivistDraft.summary)}</div>
+            <div class="text-xs"><strong>我的感受：</strong>${escapeHtml(archivistDraft.myFeeling)}</div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${archivistDraft.newLikes.map(x => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-[#4A9E7D]/15 text-[#4A9E7D]">+喜好: ${escapeHtml(x)}</span>`).join('')}
+              ${archivistDraft.newDislikes.map(x => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-[#D9534F]/15 text-[#D9534F]">+雷区: ${escapeHtml(x)}</span>`).join('')}
+              ${archivistDraft.newHooks.map(x => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-[#5B8DEF]/15 text-[#5B8DEF]">+伏笔: ${escapeHtml(x)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('arch-preview-box').classList.remove('hidden');
+        window.lucide && lucide.createIcons(); return;
+      }
+      if (t.id === 'btn-confirm-archive' && archivistDraft) {
+        const p = getActivePerson();
+        const evId = 'e_' + Date.now();
+        p.chronicle.push({ id: evId, ...archivistDraft, isMilestone: archivistDraft.atmosphereScore >= 4 });
+        archivistDraft.newLikes.forEach(c => p.likes.push({ id: 'l_' + Math.random().toString(36).slice(2,7), content: c, category: 'food', updatedAt: todayISO() }));
+        archivistDraft.newDislikes.forEach(c => p.dislikes.push({ id: 'd_' + Math.random().toString(36).slice(2,7), content: c, category: 'food', updatedAt: todayISO() }));
+        archivistDraft.newHooks.forEach(c => p.hooks.unshift({ id: 'h_' + Math.random().toString(36).slice(2,7), content: c, status: 'pending' }));
+        p.stats.comfort = Math.min(100, p.stats.comfort + 3);
+        p.stats.investment = Math.min(100, p.stats.investment + 3);
+        saveState(); closeModal('modal-archivist'); state.activeTab = 'chronicle'; renderAll();
+        showToast('已成功归档至编年史与长期记忆库！', 'success'); return;
+      }
+
+      // Global Controls & Settings
+      if (t.id === 'btn-toggle-dark') { state.darkMode = !state.darkMode; saveState(); renderAll(); return; }
+      if (t.id === 'btn-boss-key' || t.id === 'btn-mobile-boss' || t.id === 'btn-exit-boss') { toggleBossMask(); return; }
+      if (t.id === 'btn-lock-now' || t.id === 'btn-test-lock-now') {
+        if (isLockEnabled()) { closeModal('modal-settings'); showAppLock(); }
+        return;
+      }
+      if (t.id === 'btn-enable-lock') {
+        const p1 = (document.getElementById('set-lock-pin').value || '').trim();
+        const p2 = (document.getElementById('set-lock-pin-confirm').value || '').trim();
+        if (p1.length < 4) { showToast('口令至少需要 4 位字符', 'warn'); return; }
+        if (p1 !== p2) { showToast('两次输入的口令不一致', 'warn'); return; }
+        const hash = await hashPasscode(p1);
+        state.settings.accessLock = { enabled: true, hash };
+        saveState();
+        document.getElementById('set-lock-pin').value = '';
+        document.getElementById('set-lock-pin-confirm').value = '';
+        syncLockUI();
+        showToast('本地访问锁已启用！下次打开页面需口令解锁', 'success');
+        return;
+      }
+      if (t.id === 'btn-disable-lock') {
+        state.settings.accessLock = { enabled: false, hash: '' };
+        saveState();
+        syncLockUI();
+        showToast('本地访问锁已关闭', 'info');
+        return;
+      }
+      if (t.id === 'btn-mobile-hud') { document.getElementById('mobile-hud-drawer').classList.toggle('hidden'); return; }
+      if (t.id === 'btn-open-new-person') { document.getElementById('np-metdate').value = todayISO(); openModal('modal-new-person'); return; }
+      if (t.id === 'btn-create-person') {
+        const nick = document.getElementById('np-nickname').value.trim();
+        if (!nick) { showToast('请输入昵称', 'warn'); return; }
+        const id = 'p_' + Date.now();
+        state.persons.push({
+          id, nickname: nick, avatar: '✨', metDate: document.getElementById('np-metdate').value || todayISO(),
+          stage: parseInt(document.getElementById('np-stage').value, 10) || 1,
+          stats: { comfort: 25, attraction: 25, investment: 20 }, attachmentHint: 'observing',
+          traits: document.getElementById('np-traits').value.split(/[,，]/).map(s => s.trim()).filter(Boolean),
+          likes: [], dislikes: [], wishlist: [], insideJokes: [], chronicle: [], hooks: [], quests: [],
+          occasions: [{ id: 'o_' + Date.now(), name: '情人节', date: '02-14', isRecurring: true, advanceDays: 14 }],
+          datePlan: { title: '初识低压力约会方案', budgetLevel: 'light', activePlanB: {}, timeline: [{ time: '15:00', activity: '安静咖啡馆聊天', place: '交通便利小店', planB: '附近书店咖啡角' }], pocketTopics: [], followUp24h: [] },
+          wingmanHistory: [], sandboxResult: null, usedTopicIds: [], topicRadarResults: [], monthlyReportText: ''
+        });
+        state.activePersonId = id; saveState(); closeModal('modal-new-person'); renderAll();
+        showToast(`已创建「${nick}」的专属档案`, 'success'); return;
+      }
+
+      if (t.id === 'btn-open-settings' || t.id === 'btn-mobile-settings') { openSettingsModal(); return; }
+      if (t.classList.contains('preset-api-btn')) {
+        const k = t.dataset.preset;
+        if (k === 'gemini') {
+          document.getElementById('set-api-url').value = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+          document.getElementById('set-api-model').value = 'gemini-2.5-flash';
+          document.getElementById('set-api-vision').checked = true;
+        } else if (k === 'openai') {
+          document.getElementById('set-api-url').value = 'https://api.openai.com/v1/chat/completions';
+          document.getElementById('set-api-model').value = 'gpt-4o-mini';
+          document.getElementById('set-api-vision').checked = true;
+        } else if (k === 'deepseek') {
+          document.getElementById('set-api-url').value = 'https://api.deepseek.com/v1/chat/completions';
+          document.getElementById('set-api-model').value = 'deepseek-chat';
+          document.getElementById('set-api-vision').checked = false;
+        }
+        return;
+      }
+      if (t.id === 'btn-reset-prompts') {
+        document.getElementById('prompt-wingman').value = DEFAULT_PROMPTS.wingman;
+        document.getElementById('prompt-topics').value = DEFAULT_PROMPTS.topics;
+        document.getElementById('prompt-archivist').value = DEFAULT_PROMPTS.archivist;
+        document.getElementById('prompt-planner').value = DEFAULT_PROMPTS.planner;
+        document.getElementById('prompt-compass').value = DEFAULT_PROMPTS.compass;
+        showToast('已恢复 5 大 Agent 默认角色设定', 'info'); return;
+      }
+      if (t.id === 'btn-save-settings') {
+        const s = state.settings;
+        s.api.url = document.getElementById('set-api-url').value.trim();
+        s.api.model = document.getElementById('set-api-model').value.trim();
+        s.api.key = document.getElementById('set-api-key').value.trim();
+        s.api.supportsVision = document.getElementById('set-api-vision').checked;
+        s.voiceProfile.tone = document.getElementById('set-voice-tone').value;
+        s.voiceProfile.messageLength = document.getElementById('set-voice-len').value;
+        s.voiceProfile.emojiHabit = document.getElementById('set-voice-emoji').value;
+        s.prompts.wingman = document.getElementById('prompt-wingman').value.trim() || DEFAULT_PROMPTS.wingman;
+        s.prompts.topics = document.getElementById('prompt-topics').value.trim() || DEFAULT_PROMPTS.topics;
+        s.prompts.archivist = document.getElementById('prompt-archivist').value.trim() || DEFAULT_PROMPTS.archivist;
+        s.prompts.planner = document.getElementById('prompt-planner').value.trim() || DEFAULT_PROMPTS.planner;
+        s.prompts.compass = document.getElementById('prompt-compass').value.trim() || DEFAULT_PROMPTS.compass;
+        s.supabase = { url: document.getElementById('set-supa-url').value.trim(), key: document.getElementById('set-supa-key').value.trim() };
+        saveState(); closeModal('modal-settings'); renderAll();
+        showToast('工坊设定与配置已保存到本地', 'success'); return;
+      }
+      if (t.id === 'btn-supa-push' || t.id === 'btn-supa-pull') {
+        const u = document.getElementById('set-supa-url').value.trim();
+        const k = document.getElementById('set-supa-key').value.trim();
+        if (!u || !k) { showToast('请先填写 Supabase Project URL 和 Anon Key', 'warn'); return; }
+        try {
+          if (t.id === 'btn-supa-push') {
+            const safe = StorageAdapter.sanitizeForBackup(state);
+            const r = await fetch(`${u.replace(/\/$/, '')}/rest/v1/cupid_state`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': k, 'Authorization': `Bearer ${k}`, 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify({ id: 'primary', payload: safe, updated_at: new Date().toISOString() })
+            });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            showToast('已推送安全同步数据到 Supabase！', 'success');
+          } else {
+            const r = await fetch(`${u.replace(/\/$/, '')}/rest/v1/cupid_state?id=eq.primary&select=payload`, {
+              headers: { 'apikey': k, 'Authorization': `Bearer ${k}` }
+            });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const rows = await r.json();
+            if (rows && rows[0] && rows[0].payload) {
+              const keepApi = state.settings.api;
+              const keepSupa = state.settings.supabase;
+              state = rows[0].payload;
+              state.settings.api = keepApi;
+              state.settings.supabase = keepSupa;
+              saveState(); closeModal('modal-settings'); renderAll();
+              showToast('已从 Supabase 拉取恢复数据！', 'success');
+            } else { showToast('云端暂无备份记录', 'warn'); }
+          }
+        } catch (err) {
+          showToast('Supabase 同步失败：请确认已在表 cupid_state 开启对应权限', 'error');
+        }
+        return;
+      }
+      if (t.id === 'btn-export-json') {
+        const safe = StorageAdapter.sanitizeForBackup(state);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' }));
+        a.download = `project_cupid_v4_backup_${todayISO()}.json`;
+        a.click();
+        showToast('已导出安全备份 JSON（已自动剔除 API Key）', 'success'); return;
+      }
+      if (t.id === 'btn-reset-demo') {
+        state = createDefaultState(); saveState(); closeModal('modal-settings'); renderAll();
+        showToast('已恢复默认演示数据', 'info'); return;
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.id === 'input-chat-screenshot' && el.files && el.files[0]) {
+        loadScreenshotFile(el.files[0]);
+      } else if (el.id === 'person-selector' || el.id === 'mobile-person-selector') {
+        state.activePersonId = el.value; saveState(); renderAll();
+      } else if (el.id === 'mem-stage-select') {
+        getActivePerson().stage = parseInt(el.value, 10); saveState(); renderAll();
+      } else if (el.id === 'mem-attach-select') {
+        getActivePerson().attachmentHint = el.value; saveState();
+      } else if (el.id === 'mem-metdate') {
+        getActivePerson().metDate = el.value; saveState(); renderAll();
+      } else if (el.id === 'input-import-json' && el.files && el.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.persons) && parsed.persons.length > 0) {
+              const keepApi = state.settings.api;
+              state = parsed;
+              if (!state.settings.api.key) state.settings.api = keepApi;
+              saveState(); closeModal('modal-settings'); renderAll();
+              showToast('备份恢复成功！', 'success');
+            }
+          } catch (err) { showToast('JSON 解析失败', 'error'); }
+        };
+        reader.readAsText(el.files[0]);
+      }
+    });
+
+    // Access Lock Unlock Form Submit
+    document.getElementById('app-lock-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const inp = document.getElementById('app-lock-input');
+      const err = document.getElementById('app-lock-error');
+      const entered = (inp.value || '').trim();
+      const hash = await hashPasscode(entered);
+      if (isLockEnabled() && hash === state.settings.accessLock.hash) {
+        hideAppLock();
+        showToast('解锁成功，欢迎回来', 'success');
+      } else {
+        err.classList.remove('hidden');
+        inp.value = '';
+        inp.focus();
+      }
+    });
+
+    // Boot Async from IndexedDB StorageAdapter
+    (async () => {
+      state = await StorageAdapter.load();
+      if (!state.settings.accessLock) state.settings.accessLock = { enabled: false, hash: '' };
+      renderAll();
+      if (isLockEnabled()) showAppLock();
+    })();
+  </script>
+</body>
+</html>
