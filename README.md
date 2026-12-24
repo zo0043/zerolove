@@ -2,7 +2,7 @@
 
 聚焦真实关系推进与情感记录的个人 Web 应用（Local-First），零构建依赖、开箱即用。
 
-- **在线访问地址**：https://zo0043.github.io/zerolove/
+- **在线访问地址**：https://blog.zero43.top/zerolove/ （或 https://zo0043.github.io/zerolove/）
 - **架构与设计全景文档**：[`docs/DESIGN.md`](docs/DESIGN.md)
 
 ## 核心亮点 (v4.0)
